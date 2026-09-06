@@ -912,59 +912,61 @@ export function WorldMonitor({ initial }: Props) {
               </button>
             </div>
           ) : null}
-          <CaseWorldMap
-            pins={data.pins}
-            ghostPins={data.ghostPins}
-            newsPins={data.newsPins}
-            countryStats={choroplethStats}
-            pinIndex={data.pinIndex}
-            selectedCountry={filters.country ?? ""}
-            selectedCaseId={selectedCaseId}
-            compareCaseId={compareCaseId}
-            hoveredCaseId={hoveredCaseId}
-            view={mapView}
-            isDrawingBbox={isDrawingBbox}
-            isFullscreen={isFullscreen}
-            regionFlyRequest={regionFlyRequest}
-            onSelectCountry={(code) => applyFilters({ country: code })}
-            onSelectCase={(id) => selectCase(id)}
-            onHoverCase={setHoveredCaseId}
-            onBboxChange={(bbox) => {
-              updateMapView({ bboxFilter: bbox });
-              setIsDrawingBbox(false);
-            }}
-            onClearMapFilters={clearMapFilters}
-          />
-          {!isMobileLayout ? (
-            <div className="monitor-map-interactive-layer">
-              {selectedPin && comparePin ? (
-                <MonitorComparePanel
-                  pinA={selectedPin}
-                  pinB={comparePin}
-                  onClose={() => setCompareCaseId("")}
-                />
-              ) : null}
-              {selectedPin && !comparePin ? (
-                <MonitorCaseCard
-                  pin={selectedPin}
-                  onClose={() => {
-                    selectCase("");
-                    setCompareCaseId("");
-                  }}
-                  cardRef={caseCardRef as RefObject<HTMLDivElement | null>}
-                />
-              ) : null}
-              {selectedPin && !comparePin ? (
-                <button
-                  type="button"
-                  className="monitor-compare-btn btn btn-ghost text-xs"
-                  onClick={() => setCompareMode(true)}
-                >
-                  {compareMode ? "Select second case on map…" : "Compare with another case"}
-                </button>
-              ) : null}
-            </div>
-          ) : null}
+          <div className="monitor-map-stage">
+            <CaseWorldMap
+              pins={data.pins}
+              ghostPins={data.ghostPins}
+              newsPins={data.newsPins}
+              countryStats={choroplethStats}
+              pinIndex={data.pinIndex}
+              selectedCountry={filters.country ?? ""}
+              selectedCaseId={selectedCaseId}
+              compareCaseId={compareCaseId}
+              hoveredCaseId={hoveredCaseId}
+              view={mapView}
+              isDrawingBbox={isDrawingBbox}
+              isFullscreen={isFullscreen}
+              regionFlyRequest={regionFlyRequest}
+              onSelectCountry={(code) => applyFilters({ country: code })}
+              onSelectCase={(id) => selectCase(id, { switchTab: false })}
+              onHoverCase={setHoveredCaseId}
+              onBboxChange={(bbox) => {
+                updateMapView({ bboxFilter: bbox });
+                setIsDrawingBbox(false);
+              }}
+              onClearMapFilters={clearMapFilters}
+            />
+            {!isMobileLayout ? (
+              <div className="monitor-map-interactive-layer">
+                {selectedPin && comparePin ? (
+                  <MonitorComparePanel
+                    pinA={selectedPin}
+                    pinB={comparePin}
+                    onClose={() => setCompareCaseId("")}
+                  />
+                ) : null}
+                {selectedPin && !comparePin ? (
+                  <MonitorCaseCard
+                    pin={selectedPin}
+                    onClose={() => {
+                      selectCase("");
+                      setCompareCaseId("");
+                    }}
+                    cardRef={caseCardRef as RefObject<HTMLDivElement | null>}
+                  />
+                ) : null}
+                {selectedPin && !comparePin ? (
+                  <button
+                    type="button"
+                    className="monitor-compare-btn btn btn-ghost text-xs"
+                    onClick={() => setCompareMode(true)}
+                  >
+                    {compareMode ? "Select second case on map…" : "Compare with another case"}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
           {isMobileLayout && selectedPin && !comparePin ? (
             <MonitorCaseCard
               pin={selectedPin}
