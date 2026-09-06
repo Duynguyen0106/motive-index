@@ -10,6 +10,7 @@ import {
   NEWS_FILTER_LABELS,
   buildHotNewsLookup,
   filterNewsItems,
+  isCuratedSeedItem,
   isLiveRssItem,
   newsFeedFilterCounts,
   sortNewsItems,
@@ -56,7 +57,7 @@ function NewsCard({
 
   return (
     <li
-      className={`monitor-news-card ${hot ? "is-hot" : ""} ${isBreaking ? "is-breaking" : ""} ${isLiveRssItem(item) ? "is-live-rss" : ""}`}
+      className={`monitor-news-card ${hot ? "is-hot" : ""} ${isBreaking ? "is-breaking" : ""} ${isLiveRssItem(item) ? "is-live-rss" : ""} ${isCuratedSeedItem(item) ? "is-curated-seed" : ""}`}
     >
       <div className="monitor-news-card-head">
         <div className="monitor-news-card-meta">
@@ -68,10 +69,16 @@ function NewsCard({
           ) : hot ? (
             <span className="monitor-news-hot-badge">Hot</span>
           ) : null}
-          {isLiveRssItem(item) ? <span className="monitor-news-live-badge">RSS</span> : null}
+          {isLiveRssItem(item) ? (
+            <span className="monitor-news-live-badge">Live RSS</span>
+          ) : isCuratedSeedItem(item) ? (
+            <span className="monitor-news-seed-badge">Curated</span>
+          ) : null}
           <span className="monitor-news-region">{formatNewsRegion(item)}</span>
           {item.languageLabel && item.language !== "en" ? (
-            <span className="monitor-pill monitor-pill-lang">{item.languageLabel}</span>
+            <span className="monitor-pill monitor-pill-lang" title="Headline shown in original language (not machine-translated)">
+              {item.languageLabel}
+            </span>
           ) : null}
         </div>
         {item.sourceName ? <span className="monitor-news-source">{item.sourceName}</span> : null}
@@ -267,7 +274,8 @@ export function WorldNewsFeed({
           <p className="text-xs text-[var(--muted)]">
             {visibleItems.length} shown
             {filterCounts.hot ? ` · ${filterCounts.hot} hot` : ""}
-            {payload.liveCount ? ` · ${payload.liveCount} RSS` : ""}
+            {payload.liveCount ? ` · ${payload.liveCount} live RSS` : ""}
+            {payload.seedCount && !payload.liveCount ? ` · curated archive` : ""}
           </p>
         </div>
         <div className="monitor-news-feed-actions">
@@ -291,6 +299,12 @@ export function WorldNewsFeed({
           ) : null}
         </div>
       </div>
+
+      {payload.liveAttempted && !payload.liveAvailable ? (
+        <p className="monitor-news-live-banner" role="status">
+          Live RSS feeds are unreachable right now — showing curated archive stories. Refresh to retry.
+        </p>
+      ) : null}
 
       {showFilters ? (
         <NewsFeedFilterBar
@@ -318,7 +332,7 @@ export function WorldNewsFeed({
               title={filter === "all" ? "No stories for this filter" : `No ${NEWS_FILTER_LABELS[filter].toLowerCase()} stories`}
               description={
                 filter === "hot"
-                  ? "Hot stories are scored from live RSS keywords, freshness, and dossier links."
+                  ? "Hot stories are ranked from RSS keywords, freshness, and dossier links — not an AI model."
                   : filter !== "all"
                     ? "Try the All filter or refresh after the next RSS sync."
                     : "Try clearing the region filter or check back after the next RSS sync."

@@ -13,7 +13,7 @@ import type { CountryCode } from "@/lib/types";
 
 export const metadata: Metadata = {
   title: "World crime news",
-  description: "Live global crime news feed with English summaries and archive-linked dossiers.",
+  description: "Live global crime news from regional RSS feeds, with curated archive stories and dossier links when names match.",
 };
 
 export const dynamic = "force-dynamic";
@@ -47,7 +47,7 @@ export default async function LivePage({ searchParams }: Props) {
         className="mt-5"
         label="Live intelligence"
         title={country ? `World crime news · ${COUNTRY_LABELS[country]}` : "World crime news"}
-        description={`${WORLD_NEWS_FEED_COUNT} regional RSS clusters with English where available; non-English headlines shown in original language with source labels, linked to Motive Index dossiers where available.`}
+        description={`${WORLD_NEWS_FEED_COUNT} regional RSS clusters. Non-English headlines stay in the source language (not machine-translated). Hot alerts use keyword + freshness scoring. Stories link to Motive Index dossiers when names clearly match.`}
       />
       <QuickLinks
         links={[

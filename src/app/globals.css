@@ -1450,6 +1450,26 @@ body.has-hot-news-ticker .site-header {
   color: var(--accent);
 }
 
+.monitor-news-seed-badge {
+  font-size: 0.5625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 0.08rem 0.3rem;
+  border: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.monitor-news-live-banner {
+  margin: 0.5rem 0 0.75rem;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  border: 1px solid color-mix(in srgb, var(--warning, #c4a35a) 45%, var(--line));
+  background: color-mix(in srgb, var(--warning, #c4a35a) 10%, transparent);
+}
+
 .monitor-news-hot-badge.is-breaking {
   border-color: var(--maroon);
   color: var(--maroon);

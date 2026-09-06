@@ -112,20 +112,26 @@ export async function buildMonitorPayload(
     .map((u) => ghostPinFromCase(u))
     .filter((g): g is MonitorGhostPin => Boolean(g));
 
+  const pinIndex: Record<string, { lat: number; lng: number; slug: string }> = {};
+  for (const p of rawPins) {
+    pinIndex[p.id] = { lat: p.lat, lng: p.lng, slug: p.slug };
+    pinIndex[p.slug] = { lat: p.lat, lng: p.lng, slug: p.slug };
+  }
+
   const worldNews = await buildWorldNewsPayload({
     limit: 24,
     country: filters.country ?? "",
   });
 
   const newsPins = worldNews.items
-    .map(newsItemToPin)
+    .map((item) => {
+      const linked = item.caseSlug ? pinIndex[item.caseSlug] : undefined;
+      return newsItemToPin(
+        item,
+        linked ? { lat: linked.lat, lng: linked.lng } : null,
+      );
+    })
     .filter((p): p is MonitorNewsPin => Boolean(p));
-
-  const pinIndex: Record<string, { lat: number; lng: number; slug: string }> = {};
-  for (const p of rawPins) {
-    pinIndex[p.id] = { lat: p.lat, lng: p.lng, slug: p.slug };
-    pinIndex[p.slug] = { lat: p.lat, lng: p.lng, slug: p.slug };
-  }
 
   const updates = await getUpdatesAsync(updateLimit);
   const countryStats = buildCountryStats(cases, all);
@@ -180,8 +186,22 @@ export async function buildMonitorDelta(
     limit: 24,
     country: filters.country ?? "",
   });
+  const pinBySlug = new Map(
+    cases
+      .map((c) => {
+        const pin = toMonitorPin(c);
+        return pin ? ([c.slug, pin] as const) : null;
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x)),
+  );
   const newsPins = worldNews.items
-    .map(newsItemToPin)
+    .map((item) => {
+      const linked = item.caseSlug ? pinBySlug.get(item.caseSlug) : undefined;
+      return newsItemToPin(
+        item,
+        linked ? { lat: linked.lat, lng: linked.lng } : null,
+      );
+    })
     .filter((p): p is MonitorNewsPin => Boolean(p));
 
   return {
