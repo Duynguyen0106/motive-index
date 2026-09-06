@@ -30,7 +30,6 @@ import type {
 } from "@/lib/monitorMapTypes";
 import { choroplethFillOpacity, choroplethValue } from "@/lib/monitorMapTypes";
 import {
-  buildRichPopupHtml,
   CRIME_CATEGORY_FILTER_ORDER,
   escapeHtml,
   markerCategoryClass,
@@ -74,6 +73,12 @@ function layerFeature(layer: Layer): GeoJSON.Feature | undefined {
   return (layer as Layer & { feature?: GeoJSON.Feature }).feature;
 }
 
+function markerIconSize(active: boolean, hovered: boolean): [number, number] {
+  if (active) return [34, 34];
+  if (hovered) return [28, 28];
+  return [20, 20];
+}
+
 function markerHtml(
   pin: MonitorCasePin,
   active: boolean,
@@ -85,7 +90,11 @@ function markerHtml(
     hovered,
     dimmed: provenanceDimmed,
   });
-  return `<span class="${classes}"></span>`;
+  if (!active && !hovered) {
+    return `<span class="${classes}"></span>`;
+  }
+  const ringClass = active ? "monitor-marker-ring" : "monitor-marker-ring is-hover";
+  return `<span class="monitor-marker-wrap${active ? " is-selected" : " is-hovered"}"><span class="${ringClass}" aria-hidden="true"></span><span class="${classes}"></span></span>`;
 }
 
 function newsMarkerHtml(): string {
@@ -386,17 +395,26 @@ export function CaseWorldMap({
             icon: L.divIcon({
               className: "monitor-leaflet-icon",
               html: markerHtml(pin, active, false, dimmed),
-              iconSize: [20, 20],
-              iconAnchor: [10, 10],
+              iconSize: markerIconSize(active, false),
+              iconAnchor: [
+                markerIconSize(active, false)[0] / 2,
+                markerIconSize(active, false)[1] / 2,
+              ],
             }),
           } as L.MarkerOptions & { unsolved?: boolean; caseId?: string });
 
-          marker.bindPopup(buildRichPopupHtml(pin), { maxWidth: 280, className: "monitor-leaflet-popup" });
-
           marker.on("click", () => {
             if (dimmed) return;
+            map.closePopup();
             onSelectCaseRef.current?.(pin.id);
-            map.flyTo([pin.lat, pin.lng], Math.max(map.getZoom(), 6), { duration: 0.6 });
+            const targetZoom = Math.max(map.getZoom(), 6);
+            map.flyTo([pin.lat, pin.lng], targetZoom, { duration: 0.45 });
+            // Nudge left so the selection card on the right does not cover the pin
+            window.setTimeout(() => {
+              if (window.matchMedia("(min-width: 1024px)").matches) {
+                map.panBy([-130, 0], { animate: true, duration: 0.25 });
+              }
+            }, 480);
           });
           marker.on("mouseover", () => {
             if (!dimmed) onHoverCaseRef.current?.(pin.id);
@@ -424,14 +442,16 @@ export function CaseWorldMap({
         const dimmed = crimeFilterActive && !crimeMatch;
         const active = selectedCaseId === id;
         const hovered = hoveredCaseId === id;
+        const size = markerIconSize(active, hovered);
         marker.setIcon(
           L.divIcon({
             className: "monitor-leaflet-icon",
             html: markerHtml(pin, active, hovered, dimmed),
-            iconSize: [20, 20],
-            iconAnchor: [10, 10],
+            iconSize: size,
+            iconAnchor: [size[0] / 2, size[1] / 2],
           }),
         );
+        marker.setZIndexOffset(active ? 1000 : hovered ? 500 : 0);
       }
     })();
   }, [hoveredCaseId, selectedCaseId, ready, view.crimeCategoryFilter, crimeFilterActive]);
@@ -857,7 +877,7 @@ function useMemoMap(stats: CountryMonitorStat[]): Map<CountryCode, CountryMonito
   return ref.current;
 }
 
-/** Pin tooltip card shown beside map when a case is selected. */
+/** Selection panel shown when a map pin is clicked. */
 export function MonitorCaseCard({
   pin,
   onClose,
@@ -870,6 +890,7 @@ export function MonitorCaseCard({
   comparePin?: MonitorCasePin | null;
 }) {
   const unsolved = pin.status === "unsolved";
+  const titleId = `monitor-case-title-${pin.id}`;
   const accLabel =
     pin.coordAccuracy === "city"
       ? "City-level pin"
@@ -878,12 +899,18 @@ export function MonitorCaseCard({
         : "Regional estimate";
   const tierLabel =
     pin.provenanceTier === "verified"
-      ? "Verified source"
+      ? "Verified"
       : pin.provenanceTier === "curated"
-        ? "Curated dossier"
+        ? "Curated"
         : pin.provenanceTier === "composite"
-          ? "Teaching template"
+          ? "Teaching"
           : "Draft";
+  const categoryLabel = pin.crimeCategories.map((c) => CRIME_CATEGORY_LABELS[c]).join(" · ");
+  const yearLabel = `${pin.yearStart}${pin.yearEnd ? `–${pin.yearEnd}` : ""}`;
+
+  useEffect(() => {
+    cardRef?.current?.focus({ preventScroll: true });
+  }, [pin.id, cardRef]);
 
   return (
     <div
@@ -891,7 +918,8 @@ export function MonitorCaseCard({
       className="monitor-case-card"
       role="dialog"
       aria-modal="true"
-      aria-label={`Case: ${pin.name}`}
+      aria-labelledby={titleId}
+      tabIndex={-1}
       onMouseDown={(e) => e.stopPropagation()}
       onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => e.stopPropagation()}
@@ -901,40 +929,52 @@ export function MonitorCaseCard({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={pin.imageUrl} alt="" className="monitor-case-card-img" loading="lazy" />
       ) : null}
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="label mb-0">
-            {pin.yearStart}
-            {pin.yearEnd ? `–${pin.yearEnd}` : ""}
-          </p>
-          {unsolved ? <span className="monitor-pill monitor-pill-open">unsolved</span> : null}
-          <span className="monitor-pill monitor-pill-lang">{tierLabel}</span>
+      <div className="monitor-case-card-body">
+        <div className="monitor-case-card-top">
+          <div className="monitor-case-card-meta">
+            <span className="monitor-case-card-year">{yearLabel}</span>
+            {unsolved ? <span className="monitor-pill monitor-pill-open">Unsolved</span> : (
+              <span className="monitor-pill">Closed</span>
+            )}
+            <span className="monitor-pill monitor-pill-lang">{tierLabel}</span>
+          </div>
+          {onClose ? (
+            <button type="button" onClick={onClose} className="monitor-case-close" aria-label="Deselect case">
+              ×
+            </button>
+          ) : null}
         </div>
-        {onClose ? (
-          <button type="button" onClick={onClose} className="monitor-case-close" aria-label="Close">
-            ×
-          </button>
+        <h3 id={titleId} className="monitor-case-card-title display">
+          {pin.name}
+        </h3>
+        <p className="monitor-case-card-subtitle">{pin.subtitle}</p>
+        <dl className="monitor-case-card-facts">
+          <div>
+            <dt>Location</dt>
+            <dd>{COUNTRY_LABELS[pin.country]}</dd>
+          </div>
+          <div>
+            <dt>Category</dt>
+            <dd>{categoryLabel}</dd>
+          </div>
+          <div>
+            <dt>Map pin</dt>
+            <dd>
+              {accLabel} · {pin.lat.toFixed(2)}°, {pin.lng.toFixed(2)}°
+            </dd>
+          </div>
+        </dl>
+        {comparePin ? (
+          <p className="monitor-case-card-compare">
+            Comparing with {comparePin.name} ({comparePin.yearStart})
+          </p>
         ) : null}
-      </div>
-      <h3 className="display mt-2 text-xl leading-tight">{pin.name}</h3>
-      <p className="mt-1.5 text-sm leading-snug text-[var(--ink-soft)]">{pin.subtitle}</p>
-      <p className="mt-3 text-xs text-[var(--muted)]">
-        {COUNTRY_LABELS[pin.country]} ·{" "}
-        {pin.crimeCategories.map((c) => CRIME_CATEGORY_LABELS[c]).join(" · ")}
-      </p>
-      <p className="mt-1 text-xs text-[var(--muted)]">
-        {accLabel} · {pin.lat.toFixed(2)}°, {pin.lng.toFixed(2)}°
-      </p>
-      {comparePin ? (
-        <p className="mt-2 text-xs text-[var(--accent)]">
-          Compare with: {comparePin.name} ({comparePin.yearStart})
-        </p>
-      ) : null}
-      <div className="mt-4 flex flex-col gap-2">
-        <OpenDossierLink slug={pin.slug} className="btn btn-primary block text-center text-sm">
-          Open dossier →
-        </OpenDossierLink>
-        <ShareMonitorLink slug={pin.slug} />
+        <div className="monitor-case-card-actions">
+          <OpenDossierLink slug={pin.slug} className="btn btn-primary monitor-case-card-primary">
+            Open dossier
+          </OpenDossierLink>
+          <ShareMonitorLink slug={pin.slug} />
+        </div>
       </div>
     </div>
   );
