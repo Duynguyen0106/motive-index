@@ -24,10 +24,8 @@ export async function getLeafletWithCluster(): Promise<typeof L> {
   if (!clusterPromise) {
     clusterPromise = (async () => {
       const L = await getLeaflet();
-      await Promise.all([
-        import("leaflet.markercluster/dist/MarkerCluster.css"),
-        import("leaflet.markercluster/dist/MarkerCluster.Default.css"),
-      ]);
+      // Skip MarkerCluster.Default.css — clusters are fully themed in globals.css
+      await import("leaflet.markercluster/dist/MarkerCluster.css");
       // UMD build expects global L — set before importing the plugin script.
       await import("leaflet.markercluster");
       if (typeof L.markerClusterGroup !== "function") {

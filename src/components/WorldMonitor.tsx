@@ -993,22 +993,6 @@ export function WorldMonitor({ initial }: Props) {
               {compareMode ? "Select second case on map…" : "Compare with another case"}
             </button>
           ) : null}
-          {!visiblePins.length && data.pins.length > 0 ? (
-            <div className="monitor-map-empty">
-              <p className="display text-lg">No cases match map filters</p>
-              <p className="mt-1 text-sm text-[var(--ink-soft)]">
-                {data.pins.length.toLocaleString()} cases are plotted, but timeline, crime-type, or
-                area filters hide them all.
-              </p>
-              <button
-                type="button"
-                className="btn btn-primary mt-3 text-sm"
-                onClick={clearMapFilters}
-              >
-                Clear map filters
-              </button>
-            </div>
-          ) : null}
           {!data.pins.length ? (
             <div className="monitor-map-empty">
               <p className="display text-lg">No cases to plot</p>

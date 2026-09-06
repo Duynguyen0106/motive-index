@@ -157,6 +157,7 @@ export function CaseWorldMap({
   const onHoverCaseRef = useRef(onHoverCase);
   const onBboxChangeRef = useRef(onBboxChange);
   const selectedCountryRef = useRef(selectedCountry);
+  const prevSelectedCountryRef = useRef<CountryCode | "">(selectedCountry);
   const [ready, setReady] = useState(false);
   const [hint, setHint] = useState("Loading map…");
   const [legendOpen, setLegendOpen] = useState(false);
@@ -234,9 +235,10 @@ export function CaseWorldMap({
             const hasUnsolved = group
               .getAllChildMarkers()
               .some((m) => (m.options as { unsolved?: boolean }).unsolved);
-            const size = count < 10 ? 36 : count < 25 ? 42 : 48;
+            const tier = count < 10 ? "is-sm" : count < 25 ? "is-md" : "is-lg";
+            const size = count < 10 ? 34 : count < 25 ? 42 : 52;
             return L.divIcon({
-              html: `<span class="monitor-cluster ${hasUnsolved ? "has-unsolved" : ""}">${count}</span>`,
+              html: `<span class="monitor-cluster ${tier}${hasUnsolved ? " has-unsolved" : ""}">${count}</span>`,
               className: "monitor-cluster-icon",
               iconSize: [size, size],
             });
@@ -380,7 +382,7 @@ export function CaseWorldMap({
         const points = filteredPins.map((p) => [p.lat, p.lng, p.status === "unsolved" ? 1.2 : 0.8] as [number, number, number]);
         const heat = (L as typeof L & { heatLayer: (latlngs: [number, number, number][], opts: object) => Layer }).heatLayer(
           points,
-          { radius: 28, blur: 22, maxZoom: 8, minOpacity: 0.35, gradient: { 0.2: "#2a1520", 0.5: "#8b2942", 0.8: "#c94b6a", 1: "#f0a0b8" } },
+          { radius: 28, blur: 22, maxZoom: 8, minOpacity: 0.35, gradient: { 0.15: "#1a1014", 0.4: "#640404", 0.7: "#d25b5b", 1: "#ffb020" } },
         );
         heat.addTo(map);
         heatLayerRef.current = heat;
@@ -407,14 +409,6 @@ export function CaseWorldMap({
             if (dimmed) return;
             map.closePopup();
             onSelectCaseRef.current?.(pin.id);
-            const targetZoom = Math.max(map.getZoom(), 6);
-            map.flyTo([pin.lat, pin.lng], targetZoom, { duration: 0.45 });
-            // Nudge left so the selection card on the right does not cover the pin
-            window.setTimeout(() => {
-              if (window.matchMedia("(min-width: 1024px)").matches) {
-                map.panBy([-130, 0], { animate: true, duration: 0.25 });
-              }
-            }, 480);
           });
           marker.on("mouseover", () => {
             if (!dimmed) onHoverCaseRef.current?.(pin.id);
@@ -652,11 +646,19 @@ export function CaseWorldMap({
           const match = geoJsonRef.current.getLayers().find((l) => featureIso3(layerFeature(l)) === iso3);
           if (match) highlightRef.current = match;
         }
-        const bounds = COUNTRY_BOUNDS[selectedCountry];
-        if (bounds) map.flyToBounds(bounds, { padding: [24, 24], duration: 0.8, maxZoom: 5 });
-      } else if (filteredPins.length && clusterRef.current && view.layerMode === "pins") {
-        const bounds = clusterRef.current.getBounds();
-        if (bounds.isValid()) map.flyToBounds(bounds, { padding: [32, 32], duration: 0.8, maxZoom: 4 });
+      }
+
+      // Only fly when the country selection changes — not on choropleth/filter churn
+      const prev = prevSelectedCountryRef.current;
+      if (selectedCountry !== prev) {
+        prevSelectedCountryRef.current = selectedCountry;
+        if (selectedCountry) {
+          const bounds = COUNTRY_BOUNDS[selectedCountry];
+          if (bounds) map.flyToBounds(bounds, { padding: [24, 24], duration: 0.8, maxZoom: 5 });
+        } else if (filteredPins.length && clusterRef.current && view.layerMode === "pins") {
+          const bounds = clusterRef.current.getBounds();
+          if (bounds.isValid()) map.flyToBounds(bounds, { padding: [32, 32], duration: 0.8, maxZoom: 4 });
+        }
       }
     })();
   }, [
@@ -671,14 +673,21 @@ export function CaseWorldMap({
     statsByCode,
   ]);
 
-  // Fly to selected case
+  // Fly to selected case (sidebar or map); offset for the selection card
   useEffect(() => {
     if (!ready || !selectedCaseId || !mapRef.current) return;
+    if (compareCaseId) return;
     const pin = filteredPins.find((p) => p.id === selectedCaseId);
-    if (pin) {
-      mapRef.current.flyTo([pin.lat, pin.lng], Math.max(mapRef.current.getZoom(), 6), { duration: 0.6 });
-    }
-  }, [selectedCaseId, filteredPins, ready]);
+    if (!pin) return;
+    const map = mapRef.current;
+    map.flyTo([pin.lat, pin.lng], Math.max(map.getZoom(), 6), { duration: 0.5 });
+    window.setTimeout(() => {
+      if (!mapRef.current) return;
+      if (window.matchMedia("(min-width: 1024px)").matches) {
+        mapRef.current.panBy([-130, 0], { animate: true, duration: 0.25 });
+      }
+    }, 520);
+  }, [selectedCaseId, compareCaseId, filteredPins, ready]);
 
   // Region preset fly
   useEffect(() => {
@@ -772,7 +781,7 @@ export function CaseWorldMap({
   }
 
   return (
-    <div className="monitor-map-wrap">
+    <div className={`monitor-map-wrap${selectedCaseId ? " has-selection" : ""}`}>
       <div ref={containerRef} className="monitor-leaflet-map" aria-label="Interactive world map" />
       <MonitorMapOverlay
         visibleCaseCount={filteredPins.length}
