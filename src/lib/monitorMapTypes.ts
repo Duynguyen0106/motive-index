@@ -10,7 +10,7 @@ export type MapContentLayer = "cases" | "news" | "both";
 
 export type ProvenanceFilter = "all" | "verified" | "curated" | "hide-composite";
 
-export type CoordAccuracy = "city" | "centroid" | "country";
+export type CoordAccuracy = "city" | "state" | "centroid" | "country";
 
 export type MonitorMapViewState = {
   choroplethEnabled: boolean;

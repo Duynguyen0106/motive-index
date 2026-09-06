@@ -54,9 +54,11 @@ function CompareColumn({ pin, label }: { pin: MonitorCasePin; label: string }) {
           <dt>Pin accuracy</dt>
           <dd>
             {pin.coordAccuracy === "city"
-              ? "City-level"
-              : pin.coordAccuracy === "centroid"
-                ? "Country estimate"
+              ? "City / place"
+              : pin.coordAccuracy === "state"
+                ? "State / region"
+                : pin.coordAccuracy === "centroid"
+                  ? "Country estimate"
                 : "Regional"}
           </dd>
         </div>
