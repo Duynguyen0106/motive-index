@@ -1,47 +1,43 @@
 @import "tailwindcss";
 
-/*
-  Archive signal palette
-  Dark: cool charcoal surfaces + crimson signal (accent used sparingly)
-  Light: cool archival paper + deep crimson ink accents
-*/
+/* Crime Scene palette + forensic AI terminal theme */
 :root {
-  --cs-deep: #8f1f2a;
-  --cs-dust: #8a8490;
-  --cs-fog: #d7d4db;
-  --cs-signal: #e24b4b;
-  --cs-void: #25222b;
+  --cs-deep: #640404;
+  --cs-dust: #a07272;
+  --cs-fog: #cccccc;
+  --cs-signal: #d25b5b;
+  --cs-void: #5c3038;
 
-  --ai-glow: rgba(226, 75, 75, 0.28);
-  --ai-grid: rgba(215, 212, 219, 0.045);
-  --ai-scan: rgba(215, 212, 219, 0.03);
+  --ai-glow: rgba(210, 91, 91, 0.45);
+  --ai-grid: rgba(160, 114, 114, 0.08);
+  --ai-scan: rgba(204, 204, 204, 0.03);
 
-  --bg: #141218;
-  --bg-subtle: #1b1820;
-  --paper: #232029;
-  --paper-elevated: #2c2833;
-  --surface: rgba(35, 32, 41, 0.78);
-  --ink: #f2f0f3;
-  --ink-soft: #c6c1cb;
-  --muted: #8f8896;
-  --line: rgba(215, 212, 219, 0.12);
-  --line-strong: rgba(215, 212, 219, 0.22);
-  --border: rgba(215, 212, 219, 0.16);
-  --accent: #e24b4b;
-  --accent-deep: #8f1f2a;
-  --accent-soft: rgba(226, 75, 75, 0.14);
-  --maroon: #e24b4b;
-  --warning: #e0a040;
-  --map-pin-resolved: #5eb3c9;
-  --map-pin-resolved-ring: #a6d7e4;
-  --map-pin-unsolved: #e0a040;
-  --map-pin-unsolved-ring: #f0c878;
+  --bg: #2f1a20;
+  --bg-subtle: #3d242c;
+  --paper: #5c3038;
+  --paper-elevated: #6a3844;
+  --surface: rgba(92, 48, 56, 0.65);
+  --ink: #e8e8e8;
+  --ink-soft: #cccccc;
+  --muted: #a07272;
+  --line: rgba(160, 114, 114, 0.35);
+  --line-strong: rgba(160, 114, 114, 0.58);
+  --border: rgba(160, 114, 114, 0.42);
+  --accent: #d25b5b;
+  --accent-deep: #640404;
+  --accent-soft: rgba(210, 91, 91, 0.14);
+  --maroon: #d25b5b;
+  --warning: #d25b5b;
+  --map-pin-resolved: #6db3cf;
+  --map-pin-resolved-ring: #b8dce8;
+  --map-pin-unsolved: #ffb020;
+  --map-pin-unsolved-ring: #ffd080;
   --crime-cat-serial_murder: #e05252;
   --crime-cat-serial_murder-ring: #f0a0a0;
   --crime-cat-mass_violence: #e87830;
   --crime-cat-mass_violence-ring: #f5b880;
-  --crime-cat-homicide: #8f7ad4;
-  --crime-cat-homicide-ring: #c0b2e8;
+  --crime-cat-homicide: #9b6dd4;
+  --crime-cat-homicide-ring: #c8aae8;
   --crime-cat-domestic_homicide: #d46a9b;
   --crime-cat-domestic_homicide-ring: #e8a8c8;
   --crime-cat-healthcare_murder: #4db8a8;
@@ -54,51 +50,45 @@
   --crime-cat-arson-ring: #f59870;
   --crime-cat-other: #8899aa;
   --crime-cat-other-ring: #b8c4d0;
-  --overlay: rgba(20, 18, 24, 0.86);
+  --overlay: rgba(47, 26, 32, 0.88);
   --background: var(--bg);
   --foreground: var(--ink);
   --site-header-height: 5.25rem;
   --hot-ticker-height: 2.25rem;
 }
 
-/* Light mode — cool archival paper, deep crimson signal */
+/* Light mode — crime scene palette on fog base */
 html[data-theme="light"] {
-  --cs-deep: #8f1f2a;
-  --cs-dust: #6b6570;
-  --cs-fog: #f4f5f7;
-  --cs-signal: #c2303a;
-  --cs-void: #2a262f;
+  --ai-glow: rgba(100, 4, 4, 0.22);
+  --ai-grid: rgba(92, 48, 56, 0.07);
+  --ai-scan: rgba(100, 4, 4, 0.05);
 
-  --ai-glow: rgba(143, 31, 42, 0.16);
-  --ai-grid: rgba(42, 38, 47, 0.05);
-  --ai-scan: rgba(143, 31, 42, 0.04);
-
-  --bg: #e8eaee;
-  --bg-subtle: #dde0e5;
-  --paper: #f5f6f8;
-  --paper-elevated: #ffffff;
-  --surface: rgba(245, 246, 248, 0.86);
-  --ink: #1c1a1f;
-  --ink-soft: #3f3a45;
-  --muted: #6b6570;
-  --line: rgba(42, 38, 47, 0.12);
-  --line-strong: rgba(42, 38, 47, 0.22);
-  --border: rgba(42, 38, 47, 0.16);
-  --accent: #c2303a;
-  --accent-deep: #8f1f2a;
-  --accent-soft: rgba(194, 48, 58, 0.1);
-  --maroon: #c2303a;
-  --warning: #b86a00;
-  --map-pin-resolved: #2f7f96;
-  --map-pin-resolved-ring: #5eacbf;
-  --map-pin-unsolved: #b86a00;
-  --map-pin-unsolved-ring: #d49a30;
+  --bg: #ddd8d8;
+  --bg-subtle: #cccccc;
+  --paper: #ece9e9;
+  --paper-elevated: #f7f5f5;
+  --surface: rgba(204, 204, 204, 0.55);
+  --ink: #3a2228;
+  --ink-soft: #5c3038;
+  --muted: #8a6068;
+  --line: rgba(92, 48, 56, 0.22);
+  --line-strong: rgba(92, 48, 56, 0.38);
+  --border: rgba(160, 114, 114, 0.5);
+  --accent: #640404;
+  --accent-deep: #640404;
+  --accent-soft: rgba(210, 91, 91, 0.12);
+  --maroon: #640404;
+  --warning: #640404;
+  --map-pin-resolved: #4a8fa8;
+  --map-pin-resolved-ring: #7eb8cf;
+  --map-pin-unsolved: #c87800;
+  --map-pin-unsolved-ring: #e8a830;
   --crime-cat-serial_murder: #c03030;
   --crime-cat-serial_murder-ring: #e06060;
   --crime-cat-mass_violence: #c86018;
   --crime-cat-mass_violence-ring: #e89050;
-  --crime-cat-homicide: #6a52a8;
-  --crime-cat-homicide-ring: #9a84d0;
+  --crime-cat-homicide: #7850b0;
+  --crime-cat-homicide-ring: #a880d8;
   --crime-cat-domestic_homicide: #b05078;
   --crime-cat-domestic_homicide-ring: #d080a8;
   --crime-cat-healthcare_murder: #289888;
@@ -111,36 +101,36 @@ html[data-theme="light"] {
   --crime-cat-arson-ring: #e87048;
   --crime-cat-other: #607080;
   --crime-cat-other-ring: #90a0b0;
-  --overlay: rgba(245, 246, 248, 0.94);
+  --overlay: rgba(236, 233, 233, 0.94);
 }
 
 html[data-theme="light"] body {
   background-image:
     linear-gradient(var(--ai-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--ai-grid) 1px, transparent 1px),
-    radial-gradient(ellipse 90% 55% at 50% -28%, rgba(143, 31, 42, 0.06), transparent 58%),
-    linear-gradient(180deg, #f5f6f8 0%, #e8eaee 100%);
+    radial-gradient(ellipse 90% 60% at 50% -30%, rgba(100, 4, 4, 0.07), transparent 55%),
+    linear-gradient(180deg, #ece9e9 0%, #ddd8d8 100%);
 }
 
 html[data-theme="light"] .site-header {
-  background: color-mix(in srgb, var(--paper-elevated) 92%, transparent);
-  box-shadow: 0 1px 0 var(--line), 0 8px 24px rgba(28, 26, 31, 0.05);
+  background: color-mix(in srgb, var(--cs-fog) 92%, transparent);
+  box-shadow: 0 4px 20px rgba(92, 48, 56, 0.08);
 }
 
 html[data-theme="light"] .brand-sub {
-  color: var(--accent-deep);
+  color: var(--cs-deep);
 }
 
 html[data-theme="light"] .monitor-live-dot {
-  background: var(--accent);
-  box-shadow:  0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  background: var(--cs-deep);
+  box-shadow: none;
 }
 
 html[data-theme="light"] .monitor-hero {
   background: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--paper-elevated) 96%, transparent) 0%,
-    color-mix(in srgb, var(--accent) 8%, var(--paper)) 100%
+    color-mix(in srgb, var(--cs-fog) 95%, transparent) 0%,
+    rgba(210, 91, 91, 0.08) 100%
   );
 }
 
@@ -149,7 +139,7 @@ html[data-theme="light"] .monitor-cluster {
 }
 
 html[data-theme="light"] .monitor-cluster.has-unsolved {
-  color: #1c1a1f;
+  color: var(--paper-elevated);
 }
 
 .theme-toggle {
@@ -405,7 +395,7 @@ html[data-theme="light"] .dossier-callout {
 }
 
 html[data-theme="light"] .dossier-body .card {
-  box-shadow: 0 2px 12px rgba(28, 26, 31, 0.06);
+  box-shadow: 0 2px 12px rgba(92, 48, 56, 0.06);
 }
 
 .dossier-body h2.display,
@@ -467,8 +457,8 @@ body {
   background-image:
     linear-gradient(var(--ai-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--ai-grid) 1px, transparent 1px),
-    radial-gradient(ellipse 90% 55% at 50% -28%, rgba(226, 75, 75, 0.1), transparent 58%),
-    linear-gradient(180deg, #1b1820 0%, #121016 100%);
+    radial-gradient(ellipse 90% 60% at 50% -30%, rgba(210, 91, 91, 0.12), transparent 55%),
+    linear-gradient(180deg, #2f1a20 0%, #241218 100%);
   background-size: 28px 28px, 28px 28px, 100% 100%, 100% 100%;
   background-attachment: fixed;
   line-height: 1.6;
@@ -476,8 +466,8 @@ body {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--accent) 35%, transparent);
-  color: var(--ink);
+  background: var(--accent-soft);
+  color: var(--cs-fog);
 }
 
 a {
@@ -567,10 +557,10 @@ a {
   top: 0;
   z-index: 200;
   min-height: var(--site-header-height);
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  background: color-mix(in srgb, var(--cs-void) 88%, transparent);
   backdrop-filter: blur(14px);
-  border-bottom: 1px solid var(--line-strong) !important;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  border-bottom: 1px solid color-mix(in srgb, var(--cs-deep) 70%, var(--line)) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.22);
 }
 
 .site-header .rule-double {
@@ -2806,7 +2796,7 @@ a.monitor-news-headline:hover {
   padding: 0;
   border: 1px solid var(--line-strong);
   background: color-mix(in srgb, var(--cs-void) 95%, transparent);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), 0 0 24px rgba(194, 48, 58, 0.08);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), 0 0 24px rgba(210, 91, 91, 0.08);
   animation: monitor-card-in 0.2s ease-out;
   overflow: hidden;
   backdrop-filter: blur(10px);
@@ -4292,7 +4282,7 @@ textarea:focus-visible {
   line-height: 1;
   color: var(--cs-signal);
   cursor: pointer;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 12px rgba(226, 75, 75, 0.1);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4), 0 0 12px rgba(210, 91, 91, 0.12);
   transition: color 0.12s, border-color 0.12s, background 0.12s, box-shadow 0.12s, transform 0.12s;
 }
 
@@ -4382,7 +4372,7 @@ textarea:focus-visible {
   border-color: var(--cs-signal);
   color: var(--ink);
   background: var(--accent-soft);
-  box-shadow: 0 0 10px rgba(226, 75, 75, 0.1);
+  box-shadow: 0 0 10px rgba(210, 91, 91, 0.12);
 }
 
 .filter-toolbar {
@@ -4535,7 +4525,7 @@ html[data-theme="light"] .featured-card {
 html[data-theme="light"] .scroll-top,
 html[data-theme="light"] .keyboard-help-fab {
   background: color-mix(in srgb, var(--cs-fog) 94%, transparent);
-  box-shadow: 0 4px 16px rgba(28, 26, 31, 0.1);
+  box-shadow: 0 4px 16px rgba(92, 48, 56, 0.12);
 }
 
 @media (max-width: 640px) {
