@@ -38,6 +38,8 @@ export type MonitorNewsPin = {
   caseSlug?: string;
   sourceUrl?: string;
   createdAt: string;
+  /** case = linked dossier coords; country = feed/region centroid estimate */
+  locationAccuracy?: "case" | "country";
 };
 
 export type MonitorGhostPin = {

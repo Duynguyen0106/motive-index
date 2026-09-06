@@ -457,8 +457,12 @@ export function CaseWorldMap({
         const link = item.caseSlug
           ? `<a href="/?case=${escapeHtml(item.caseSlug)}">Linked dossier</a>`
           : "";
+        const locNote =
+          item.locationAccuracy === "case"
+            ? "Pinned to linked dossier"
+            : "Country estimate";
         marker.bindPopup(
-          `<div class="monitor-popup"><strong>${escapeHtml(item.headline)}</strong><p class="monitor-popup-sub">${escapeHtml(item.summary.slice(0, 160))}…</p><p class="monitor-popup-meta">${escapeHtml(item.region)}</p>${link}</div>`,
+          `<div class="monitor-popup"><strong>${escapeHtml(item.headline)}</strong><p class="monitor-popup-sub">${escapeHtml(item.summary.slice(0, 160))}…</p><p class="monitor-popup-meta">${escapeHtml(item.region)} · ${escapeHtml(locNote)}</p>${link}</div>`,
           { maxWidth: 280 },
         );
         layer.addLayer(marker);

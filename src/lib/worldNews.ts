@@ -3,6 +3,11 @@
  */
 import type { CountryCode, LiveUpdate } from "@/lib/types";
 import { COUNTRY_LABELS, inferCountry } from "@/lib/country";
+import {
+  normalizeHeadlineKey,
+  splitGoogleNewsTitle,
+  stableLiveNewsId,
+} from "@/lib/newsIdentity";
 
 export type WorldNewsFeed = {
   id: string;
@@ -244,12 +249,9 @@ function looksLikeCrimeNews(text: string): boolean {
   return keys.some((k) => hay.includes(k));
 }
 
-function toEnglishHeadline(title: string, feed: WorldNewsFeed): { headline: string; original?: string } {
-  const headline = title.slice(0, 200);
-  if (feed.language === "en") {
-    return { headline };
-  }
-  return { headline };
+function toDisplayHeadline(title: string): { headline: string; outlet?: string } {
+  const { headline, sourceName } = splitGoogleNewsTitle(title);
+  return { headline, outlet: sourceName };
 }
 
 function toSummary(summary: string, feed: WorldNewsFeed): string {
@@ -269,67 +271,106 @@ function inferCountryFromText(text: string, fallback?: CountryCode): CountryCode
   return fallback ?? "OTHER";
 }
 
-let cache: { items: WorldNewsItem[]; fetchedAt: number } | null = null;
+let cache: { items: WorldNewsItem[]; fetchedAt: number; feedsOk: number } | null = null;
 const CACHE_MS = 5 * 60 * 1000;
 
-export async function fetchLiveWorldNews(limit = 24): Promise<WorldNewsItem[]> {
+async function fetchFeedItems(feed: WorldNewsFeed): Promise<WorldNewsItem[]> {
+  const res = await fetch(feed.url, {
+    headers: { "user-agent": "MotiveIndexBot/1.0 (+educational archive)" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) return [];
+  const xml = await res.text();
+  const parsed = parseRssItems(xml).filter((item) =>
+    looksLikeCrimeNews(`${item.title} ${item.summary}`),
+  );
+
+  const out: WorldNewsItem[] = [];
+  for (const item of parsed.slice(0, 4)) {
+    const { headline, outlet } = toDisplayHeadline(item.title);
+    const country = inferCountryFromText(
+      `${item.title} ${item.summary} ${feed.region}`,
+      feed.country,
+    );
+    const published = item.publishedAt ? new Date(item.publishedAt) : null;
+    const createdAt =
+      published && !Number.isNaN(+published)
+        ? published.toISOString()
+        : new Date().toISOString();
+
+    out.push({
+      id: stableLiveNewsId(item.link, headline),
+      createdAt,
+      headline,
+      summary: toSummary(item.summary, feed),
+      kind: "world_news",
+      status: "published",
+      country: country !== "OTHER" ? country : feed.country,
+      region: feed.region,
+      sourceUrl: item.link,
+      sourceName: outlet ?? feed.region,
+      language: feed.language,
+      languageLabel: feed.languageLabel,
+    });
+  }
+  return out;
+}
+
+/** Clear in-process RSS cache (tests / forced refresh). */
+export function clearLiveWorldNewsCache(): void {
+  cache = null;
+}
+
+export type LiveWorldNewsResult = {
+  items: WorldNewsItem[];
+  feedsOk: number;
+  feedsTotal: number;
+};
+
+export async function fetchLiveWorldNewsDetailed(
+  limit = 24,
+): Promise<LiveWorldNewsResult> {
   if (cache && Date.now() - cache.fetchedAt < CACHE_MS) {
-    return cache.items.slice(0, limit);
+    return {
+      items: cache.items.slice(0, limit),
+      feedsOk: cache.feedsOk,
+      feedsTotal: WORLD_NEWS_FEEDS.length,
+    };
   }
 
+  const results = await Promise.allSettled(WORLD_NEWS_FEEDS.map((feed) => fetchFeedItems(feed)));
+
   const collected: WorldNewsItem[] = [];
-  const seen = new Set<string>();
+  const seenHeadlines = new Set<string>();
+  const seenIds = new Set<string>();
+  let feedsOk = 0;
 
-  for (const feed of WORLD_NEWS_FEEDS) {
-    try {
-      const res = await fetch(feed.url, {
-        headers: { "user-agent": "MotiveIndexBot/1.0 (+educational archive)" },
-        cache: "no-store",
-        signal: AbortSignal.timeout(8000),
-      });
-      if (!res.ok) continue;
-      const xml = await res.text();
-      const parsed = parseRssItems(xml).filter((item) =>
-        looksLikeCrimeNews(`${item.title} ${item.summary}`),
-      );
-
-      for (const item of parsed.slice(0, 4)) {
-        const key = item.title.toLowerCase().slice(0, 80);
-        if (seen.has(key)) continue;
-        seen.add(key);
-
-        const { headline, original } = toEnglishHeadline(item.title, feed);
-        const country = inferCountryFromText(
-          `${item.title} ${item.summary} ${feed.region}`,
-          feed.country,
-        );
-
-        collected.push({
-          id: `wn-live-${seen.size}-${Date.now().toString(36)}`,
-          createdAt: item.publishedAt
-            ? new Date(item.publishedAt).toISOString()
-            : new Date().toISOString(),
-          headline,
-          summary: toSummary(item.summary, feed),
-          kind: "world_news",
-          status: "published",
-          country: country !== "OTHER" ? country : feed.country,
-          region: feed.region,
-          sourceUrl: item.link,
-          sourceName: feed.region,
-          language: feed.language,
-          languageLabel: feed.languageLabel,
-          originalHeadline: original,
-        });
-      }
-    } catch {
-      /* skip unavailable feed */
+  for (const result of results) {
+    if (result.status !== "fulfilled") continue;
+    feedsOk += 1;
+    for (const item of result.value) {
+      if (seenIds.has(item.id)) continue;
+      const key = normalizeHeadlineKey(item.headline);
+      if (key && seenHeadlines.has(key)) continue;
+      seenIds.add(item.id);
+      if (key) seenHeadlines.add(key);
+      collected.push(item);
     }
   }
 
   collected.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
-  cache = { items: collected, fetchedAt: Date.now() };
-  return collected.slice(0, limit);
+  cache = { items: collected, fetchedAt: Date.now(), feedsOk };
+  return {
+    items: collected.slice(0, limit),
+    feedsOk,
+    feedsTotal: WORLD_NEWS_FEEDS.length,
+  };
+}
+
+export async function fetchLiveWorldNews(limit = 24): Promise<WorldNewsItem[]> {
+  const { items } = await fetchLiveWorldNewsDetailed(limit);
+  return items;
 }
 
 export function filterWorldNewsByCountry(

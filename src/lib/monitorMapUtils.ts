@@ -12,12 +12,32 @@ const REGION_COUNTRY: Record<string, CountryCode> = Object.fromEntries(
   WORLD_NEWS_FEEDS.filter((f) => f.country).map((f) => [f.region, f.country!]),
 ) as Record<string, CountryCode>;
 
-export function newsItemToPin(item: WorldNewsItem): MonitorNewsPin | null {
+export function newsItemToPin(
+  item: WorldNewsItem,
+  caseLatLng?: { lat: number; lng: number } | null,
+): MonitorNewsPin | null {
   const country =
     item.country ??
     (item.region ? REGION_COUNTRY[item.region] : undefined) ??
     inferCountry(`${item.headline} ${item.region ?? ""}`);
   if (!country || country === "OTHER") return null;
+
+  if (caseLatLng) {
+    return {
+      id: item.id,
+      headline: item.headline,
+      summary: item.summary,
+      lat: caseLatLng.lat,
+      lng: caseLatLng.lng,
+      country,
+      region: item.region ?? country,
+      caseSlug: item.caseSlug,
+      sourceUrl: item.sourceUrl,
+      createdAt: item.createdAt,
+      locationAccuracy: "case",
+    };
+  }
+
   const centroid = COUNTRY_CENTROIDS[country];
   if (!centroid) return null;
   const jitter = hashJitter(item.id);
@@ -32,6 +52,7 @@ export function newsItemToPin(item: WorldNewsItem): MonitorNewsPin | null {
     caseSlug: item.caseSlug,
     sourceUrl: item.sourceUrl,
     createdAt: item.createdAt,
+    locationAccuracy: "country",
   };
 }
 

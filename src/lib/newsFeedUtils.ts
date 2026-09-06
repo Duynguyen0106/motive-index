@@ -12,6 +12,10 @@ export function isLiveRssItem(item: WorldNewsItem): boolean {
   return item.id.startsWith("wn-live");
 }
 
+export function isCuratedSeedItem(item: WorldNewsItem): boolean {
+  return item.id.startsWith("wn-seed");
+}
+
 export function isArchiveLinkedItem(item: WorldNewsItem): boolean {
   return Boolean(item.caseSlug);
 }

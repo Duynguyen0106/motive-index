@@ -1431,7 +1431,7 @@ export function WorldMonitor({ initial }: Props) {
             >
               <h2 className="display text-base">World crime news</h2>
               <p className="mt-1 text-xs text-[var(--muted)]">
-                AI-scored hot alerts · {WORLD_NEWS_FEED_COUNT} regional RSS feeds · dossier links
+                Keyword-scored hot alerts · {WORLD_NEWS_FEED_COUNT} regional RSS feeds · dossier links
               </p>
               <WorldNewsFeed
                 initial={data.worldNews}
