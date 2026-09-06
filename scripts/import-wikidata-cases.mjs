@@ -322,7 +322,7 @@ function bindingToCase(binding, profile, existingNames) {
   const country = countryFromBinding(binding);
   const coord = parseWikidataCoord(binding.coord?.value);
   const city = inferCityFromText(label);
-  const coords = coord ?? city ?? defaultCoordsForCountry(country);
+  const coords = coord ?? city?.point ?? defaultCoordsForCountry(country);
 
   const inception = yearFromWikidata(binding.inception?.value);
   const dissolved = yearFromWikidata(binding.dissolved?.value);

@@ -872,9 +872,11 @@ export function MonitorCaseCard({
   const unsolved = pin.status === "unsolved";
   const accLabel =
     pin.coordAccuracy === "city"
-      ? "City-level pin"
-      : pin.coordAccuracy === "centroid"
-        ? "Country estimate"
+      ? "City / place pin"
+      : pin.coordAccuracy === "state"
+        ? "State / region estimate"
+        : pin.coordAccuracy === "centroid"
+          ? "Country estimate"
         : "Regional estimate";
   const tierLabel =
     pin.provenanceTier === "verified"
@@ -919,7 +921,7 @@ export function MonitorCaseCard({
       <h3 className="display mt-2 text-xl leading-tight">{pin.name}</h3>
       <p className="mt-1.5 text-sm leading-snug text-[var(--ink-soft)]">{pin.subtitle}</p>
       <p className="mt-3 text-xs text-[var(--muted)]">
-        {COUNTRY_LABELS[pin.country]} ·{" "}
+        {pin.location?.trim() || COUNTRY_LABELS[pin.country]} ·{" "}
         {pin.crimeCategories.map((c) => CRIME_CATEGORY_LABELS[c]).join(" · ")}
       </p>
       <p className="mt-1 text-xs text-[var(--muted)]">

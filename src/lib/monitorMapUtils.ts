@@ -216,9 +216,11 @@ export function buildRichPopupHtml(pin: {
           : "Draft";
   const accLabel =
     pin.coordAccuracy === "city"
-      ? "City-level pin"
-      : pin.coordAccuracy === "centroid"
-        ? "Country estimate"
+      ? "City / place pin"
+      : pin.coordAccuracy === "state"
+        ? "State / region estimate"
+        : pin.coordAccuracy === "centroid"
+          ? "Country estimate"
         : "Regional estimate";
   return `<div class="monitor-popup">
     ${img}

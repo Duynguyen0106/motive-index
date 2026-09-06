@@ -1,6 +1,7 @@
 import type { CrimeCase, CountryCode, CrimeCategory } from "@/lib/types";
 import type { CaseProvenanceTier } from "@/lib/validation/caseProvenance";
 import { inferCountry, resolveCaseCountry } from "@/lib/country";
+import { inferAdmin1FromText } from "@/lib/admin1Coords";
 import { inferCityFromText } from "@/lib/cityCoords";
 import { MULTILINGUAL_CASE_COORDS } from "@/data/multilingualCases";
 import { WORLD_CASE_COORDS } from "@/data/worldCases";
@@ -91,7 +92,8 @@ type CaseGeoInput = Pick<
   "slug" | "name" | "location" | "jurisdiction" | "country" | "lat" | "lng" | "tags"
 >;
 
-export type CoordAccuracy = "city" | "centroid" | "country";
+/** city = place-level; state = admin-1; centroid = country estimate; country = unknown/other. */
+export type CoordAccuracy = "city" | "state" | "centroid" | "country";
 
 type ResolvedCaseGeo = { point: GeoPoint; accuracy: CoordAccuracy };
 
@@ -104,15 +106,51 @@ export function isInvalidMapCoord(lat: number, lng: number): boolean {
   return false;
 }
 
-function locationHintCoords(text: string): GeoPoint | null {
-  const lower = text.toLowerCase();
-  if (/\bkansas\b/.test(lower)) return { lat: 37.6872, lng: -97.3301 };
-  if (/\bflorida\b/.test(lower)) return { lat: 27.9944, lng: -81.7603 };
-  if (/\bcalifornia\b|san francisco|northern california/.test(lower)) {
-    return { lat: 37.7749, lng: -122.4194 };
-  }
-  if (/\bengland|manchester|united kingdom/.test(lower)) {
-    return { lat: 53.4478, lng: -2.0809 };
+/** True when a point is essentially the geographic center of a country (import fallback). */
+export function isNearCountryCentroid(
+  point: GeoPoint,
+  country: CountryCode,
+  radiusDeg = 0.75,
+): boolean {
+  if (country === "OTHER") return false;
+  const centroid = COUNTRY_CENTROIDS[country];
+  if (!centroid || isInvalidMapCoord(centroid.lat, centroid.lng)) return false;
+  return (
+    Math.abs(point.lat - centroid.lat) <= radiusDeg &&
+    Math.abs(point.lng - centroid.lng) <= radiusDeg
+  );
+}
+
+
+/** Rough country bounding boxes used to reject mismatched city hits (e.g. Belfast, Maine). */
+const COUNTRY_BOUNDS: Partial<Record<CountryCode, { minLat: number; maxLat: number; minLng: number; maxLng: number }>> = {
+  US: { minLat: 24.5, maxLat: 49.5, minLng: -125, maxLng: -66.9 },
+  CA: { minLat: 41.5, maxLat: 83.5, minLng: -141, maxLng: -52 },
+  AU: { minLat: -44, maxLat: -10, minLng: 112, maxLng: 154 },
+  GB: { minLat: 49.5, maxLat: 61, minLng: -8.5, maxLng: 2 },
+  IE: { minLat: 51.3, maxLat: 55.5, minLng: -10.5, maxLng: -5.9 },
+  DE: { minLat: 47.2, maxLat: 55.1, minLng: 5.8, maxLng: 15.1 },
+  FR: { minLat: 41.2, maxLat: 51.2, minLng: -5.2, maxLng: 9.7 },
+  MX: { minLat: 14.5, maxLat: 32.8, minLng: -118.5, maxLng: -86.5 },
+  IQ: { minLat: 29, maxLat: 37.5, minLng: 38.7, maxLng: 48.8 },
+};
+
+function pointInCountryBounds(point: GeoPoint, country: CountryCode): boolean {
+  const b = COUNTRY_BOUNDS[country];
+  if (!b) return true;
+  return (
+    point.lat >= b.minLat &&
+    point.lat <= b.maxLat &&
+    point.lng >= b.minLng &&
+    point.lng <= b.maxLng
+  );
+}
+
+function firstValidPoint(
+  ...candidates: Array<GeoPoint | null | undefined>
+): GeoPoint | null {
+  for (const p of candidates) {
+    if (p && !isInvalidMapCoord(p.lat, p.lng)) return p;
   }
   return null;
 }
@@ -132,37 +170,43 @@ function resolveCaseGeoInner(c: CaseGeoInput): ResolvedCaseGeo | null {
     if (inferred !== "OTHER") country = inferred;
   }
 
-  const genericStoredLocation =
-    /\(see wikipedia\)|\(country estimate\)|\(inferred\)/i.test(c.location) ||
-    c.tags?.includes("wikidata-import");
+  const storedPoint = firstValidPoint(
+    typeof c.lat === "number" && typeof c.lng === "number"
+      ? { lat: c.lat, lng: c.lng }
+      : null,
+    SLUG_COORDS[c.slug],
+  );
+  const storedIsCountryCentroid =
+    !!storedPoint && country !== "OTHER" && isNearCountryCentroid(storedPoint, country);
 
-  if (
-    !genericStoredLocation &&
-    typeof c.lat === "number" &&
-    typeof c.lng === "number" &&
-    !isInvalidMapCoord(c.lat, c.lng)
-  ) {
-    return { point: { lat: c.lat, lng: c.lng }, accuracy: "city" };
-  }
-
-  const slugPoint = SLUG_COORDS[c.slug];
-  if (slugPoint && !isInvalidMapCoord(slugPoint.lat, slugPoint.lng)) {
-    return { point: slugPoint, accuracy: "city" };
-  }
-
+  // 1) Prefer an explicit city/place mention in the case text (beats country-centroid imports).
   const city = inferCityFromText(text);
-  if (city) return { point: city.point, accuracy: "city" };
+  if (city && (country === "OTHER" || pointInCountryBounds(city.point, country))) {
+    return { point: city.point, accuracy: "city" };
+  }
 
-  const hint = locationHintCoords(text);
-  if (hint) return { point: hint, accuracy: "city" };
-
+  // 2) Real coordinates that are not just the country centroid → treat as place-level.
+  //    Also reject stored points that fall outside the case country (bad city matches persisted earlier).
   if (
-    !genericStoredLocation &&
-    typeof c.lat === "number" &&
-    typeof c.lng === "number" &&
-    !isInvalidMapCoord(c.lat, c.lng)
+    storedPoint &&
+    !storedIsCountryCentroid &&
+    (country === "OTHER" || pointInCountryBounds(storedPoint, country))
   ) {
-    return { point: { lat: c.lat, lng: c.lng }, accuracy: "city" };
+    return { point: storedPoint, accuracy: "city" };
+  }
+
+  // 3) State / province / nation region when named (US states, CA provinces, AU, UK, …).
+  const admin1 = inferAdmin1FromText(text);
+  if (admin1) {
+    return {
+      point: { lat: admin1.lat, lng: admin1.lng },
+      accuracy: "state",
+    };
+  }
+
+  // 4) Fall back to country centroid (including stored centroid imports).
+  if (storedPoint && storedIsCountryCentroid) {
+    return { point: storedPoint, accuracy: "centroid" };
   }
 
   if (country !== "OTHER") {
@@ -188,6 +232,7 @@ export type MonitorCasePin = {
   slug: string;
   name: string;
   subtitle: string;
+  location: string;
   country: CountryCode;
   status: CrimeCase["status"];
   crimeCategories: CrimeCase["crimeCategories"];
@@ -222,6 +267,7 @@ export function toMonitorPin(
     slug: c.slug,
     name: c.name,
     subtitle: c.subtitle,
+    location: c.location,
     country: resolveCaseCountry(c),
     status: c.status,
     crimeCategories: c.crimeCategories,
@@ -246,12 +292,13 @@ function hashJitter(seed: string): { lat: number; lng: number } {
   return { lat: a, lng: b };
 }
 
-/** Spread centroid pins slightly so stacks remain readable without drifting far from true region. */
+/** Spread non-city pins slightly so stacks remain readable without drifting far from true region. */
 export function spreadPins(pins: MonitorCasePin[]): MonitorCasePin[] {
   return pins.map((p) => {
     if (p.coordAccuracy === "city") return p;
     const jitter = hashJitter(p.slug);
-    const scale = p.coordAccuracy === "centroid" ? 2.5 : 1.5;
+    const scale =
+      p.coordAccuracy === "state" ? 1.1 : p.coordAccuracy === "centroid" ? 2.5 : 1.5;
     return {
       ...p,
       lat: p.lat + jitter.lat * scale,
