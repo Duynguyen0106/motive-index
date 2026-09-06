@@ -927,7 +927,7 @@ export function WorldMonitor({ initial }: Props) {
             isFullscreen={isFullscreen}
             regionFlyRequest={regionFlyRequest}
             onSelectCountry={(code) => applyFilters({ country: code })}
-            onSelectCase={(id) => selectCase(id)}
+            onSelectCase={(id) => selectCase(id, { switchTab: false })}
             onHoverCase={setHoveredCaseId}
             onBboxChange={(bbox) => {
               updateMapView({ bboxFilter: bbox });
