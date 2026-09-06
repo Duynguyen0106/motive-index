@@ -567,10 +567,10 @@ a {
   top: 0;
   z-index: 200;
   min-height: var(--site-header-height);
-  background: color-mix(in srgb, var(--cs-void) 88%, transparent);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
   backdrop-filter: blur(14px);
-  border-bottom: 1px solid color-mix(in srgb, var(--cs-deep) 70%, var(--line)) !important;
-  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.22);
+  border-bottom: 1px solid var(--line-strong) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
 }
 
 .site-header .rule-double {
