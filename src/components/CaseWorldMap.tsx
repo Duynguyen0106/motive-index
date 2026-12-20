@@ -47,7 +47,6 @@ type Props = {
   ghostPins?: MonitorGhostPin[];
   newsPins?: MonitorNewsPin[];
   countryStats?: CountryMonitorStat[];
-  pinIndex?: Record<string, { lat: number; lng: number; slug: string }>;
   selectedCountry?: CountryCode | "";
   selectedCaseId?: string;
   compareCaseId?: string;
@@ -115,7 +114,6 @@ export function CaseWorldMap({
   ghostPins = [],
   newsPins = [],
   countryStats = [],
-  pinIndex = {},
   selectedCountry = "",
   selectedCaseId = "",
   compareCaseId = "",
@@ -547,9 +545,7 @@ export function CaseWorldMap({
 
       if (!view.showRelatedArcs) return;
       for (const slug of origin.relatedCaseSlugs) {
-        const target =
-          pinIndex[slug] ??
-          filteredPins.find((p) => p.slug === slug || p.id === slug);
+        const target = filteredPins.find((p) => p.slug === slug || p.id === slug);
         if (!target) continue;
         const arc = L.polyline(
           [
@@ -566,7 +562,7 @@ export function CaseWorldMap({
         layer.addLayer(arc);
       }
     })();
-  }, [filteredPins, pinIndex, ready, selectedCaseId, compareCaseId, view.showRelatedArcs]);
+  }, [filteredPins, ready, selectedCaseId, compareCaseId, view.showRelatedArcs]);
 
   // Fly to both pins when comparing
   useEffect(() => {

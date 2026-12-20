@@ -31,7 +31,7 @@ export type UnplottedCase = {
   status: CrimeCase["status"];
   country: CountryCode;
   crimeCategories: CrimeCase["crimeCategories"];
-  tags: string[];
+  translated: boolean;
   reason: "no_coordinates" | "unknown_region";
 };
 
@@ -50,7 +50,6 @@ export type MonitorPayload = {
   featuredCase?: MonitorCaseSummary;
   newsPins: MonitorNewsPin[];
   ghostPins: MonitorGhostPin[];
-  pinIndex: Record<string, { lat: number; lng: number; slug: string }>;
   signals: MonitorSignalsPayload;
 };
 
@@ -113,7 +112,7 @@ export async function buildMonitorPayload(
         status: c.status,
         country,
         crimeCategories: c.crimeCategories,
-        tags: c.tags,
+        translated: c.tags.includes("translated-en"),
         reason:
           country === "OTHER"
             ? ("unknown_region" as const)
@@ -135,10 +134,6 @@ export async function buildMonitorPayload(
     .map(newsItemToPin)
     .filter((p): p is MonitorNewsPin => Boolean(p));
 
-  // Client rebuilds the slug/id lookup from pins. Omitting the duplicate map
-  // keeps the Worker response smaller under the 128 MB isolate limit.
-  const pinIndex: Record<string, { lat: number; lng: number; slug: string }> = {};
-
   const updates = await getUpdatesAsync(updateLimit);
   const countryStats = buildCountryStats(cases, all);
 
@@ -158,7 +153,6 @@ export async function buildMonitorPayload(
     worldNews,
     newsPins,
     ghostPins,
-    pinIndex,
     signals: buildMonitorSignals({
       updates,
       cases,

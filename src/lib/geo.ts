@@ -1,6 +1,23 @@
 import type { CrimeCase, CountryCode, CrimeCategory } from "@/lib/types";
 import type { CaseProvenanceTier } from "@/lib/validation/caseProvenance";
 import { inferCountry, resolveCaseCountry } from "@/lib/country";
+
+const US_STATE_NAME =
+  /\b(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming)\b/;
+
+function pointInUnitedStates(lat: number, lng: number): boolean {
+  const boxes: [number, number, number, number][] = [
+    [24, 50, -125, -66],
+    [51, 72, -170, -129],
+    [18, 23, -161, -154],
+  ];
+  return boxes.some(([latMin, latMax, lngMin, lngMax]) => lat >= latMin && lat <= latMax && lng >= lngMin && lng <= lngMax);
+}
+
+/** Drop stored points that sit outside the US when the case text names a US state. */
+function storedCoordConflictsWithText(text: string, lat: number, lng: number): boolean {
+  return US_STATE_NAME.test(text.toLowerCase()) && !pointInUnitedStates(lat, lng);
+}
 import { inferCityFromText } from "@/lib/cityCoords";
 import { MULTILINGUAL_CASE_COORDS } from "@/data/multilingualCases";
 import { WORLD_CASE_COORDS } from "@/data/worldCases";
@@ -161,7 +178,8 @@ function resolveCaseGeoInner(c: CaseGeoInput): ResolvedCaseGeo | null {
     (point) =>
       point &&
       !isInvalidMapCoord(point.lat, point.lng) &&
-      !isCoarseMapCoord(point.lat, point.lng),
+      !isCoarseMapCoord(point.lat, point.lng) &&
+      !storedCoordConflictsWithText(text, point.lat, point.lng),
   );
   if (precisePoint) {
     return { point: precisePoint, accuracy: accuracyForPoint(precisePoint, false) };
@@ -221,7 +239,7 @@ export type MonitorCasePin = {
   coordAccuracy: CoordAccuracy;
   relatedCaseSlugs: string[];
   imageUrl?: string;
-  tags: string[];
+  translated: boolean;
 };
 
 export function resolveCoordAccuracy(c: CaseGeoInput): CoordAccuracy {
@@ -255,7 +273,7 @@ export function toMonitorPin(
     coordAccuracy: resolved.accuracy,
     relatedCaseSlugs: c.relatedCaseSlugs ?? [],
     imageUrl: extras?.imageUrl,
-    tags: c.tags,
+    translated: c.tags.includes("translated-en"),
   };
 }
 

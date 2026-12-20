@@ -93,7 +93,7 @@ function casesFromMonitorPayload(payload: MonitorPayload): MonitorCaseSummary[] 
     status: pin.status,
     country: pin.country,
     crimeCategories: pin.crimeCategories,
-    tags: pin.tags,
+    tags: pin.translated ? ["translated-en"] : [],
   }));
   const plottedIds = new Set(plotted.map((c) => c.id));
   const unplotted = payload.unplottedCases
@@ -108,7 +108,7 @@ function casesFromMonitorPayload(payload: MonitorPayload): MonitorCaseSummary[] 
       status: c.status,
       country: c.country,
       crimeCategories: c.crimeCategories,
-      tags: c.tags,
+      tags: c.translated ? ["translated-en"] : [],
     }));
   return [...plotted, ...unplotted];
 }
@@ -147,6 +147,7 @@ export function WorldMonitor({ initial }: Props) {
   const [regionFlyRequest, setRegionFlyRequest] = useState<RegionPreset | null>(null);
   const [isPlayingTimeline, setIsPlayingTimeline] = useState(false);
   const [casesMapVisibleOnly, setCasesMapVisibleOnly] = useState(false);
+  const [casesUnplottedOnly, setCasesUnplottedOnly] = useState(false);
   const [casesPage, setCasesPage] = useState(() => {
     const raw = searchParams.get("casesPage");
     const n = raw ? parseInt(raw, 10) : 1;
@@ -186,13 +187,15 @@ export function WorldMonitor({ initial }: Props) {
     () => (mapFiltersActive ? buildCountryStatsFromPins(visiblePins) : data.countryStats),
     [mapFiltersActive, visiblePins, data.countryStats],
   );
-  const displayCases = useMemo(
-    () =>
-      casesMapVisibleOnly
-        ? cases.filter((c) => visibleCaseIds.has(c.id))
-        : cases,
-    [casesMapVisibleOnly, cases, visibleCaseIds],
+  const pinsByCaseId = useMemo(
+    () => new Map(data.pins.map((p) => [p.id, p])),
+    [data.pins],
   );
+  const displayCases = useMemo(() => {
+    if (casesUnplottedOnly) return cases.filter((c) => !pinsByCaseId.has(c.id));
+    if (casesMapVisibleOnly) return cases.filter((c) => visibleCaseIds.has(c.id));
+    return cases;
+  }, [casesMapVisibleOnly, casesUnplottedOnly, cases, pinsByCaseId, visibleCaseIds]);
   const paginatedCases = useMemo(
     () => paginateCases(displayCases, casesPage, MONITOR_CASES_PAGE_SIZE),
     [displayCases, casesPage],
@@ -200,10 +203,6 @@ export function WorldMonitor({ initial }: Props) {
   const archiveActivityUpdates = useMemo(
     () => filterArchiveActivityUpdates(data.updates),
     [data.updates],
-  );
-  const pinsByCaseId = useMemo(
-    () => new Map(data.pins.map((p) => [p.id, p])),
-    [data.pins],
   );
   const slugToName = useMemo(
     () => Object.fromEntries(cases.map((c) => [c.slug, c.name])),
@@ -760,10 +759,15 @@ export function WorldMonitor({ initial }: Props) {
               <button
                 type="button"
                 className="text-[var(--accent)] hover:underline"
-                onClick={() => setSidebarTab("cases")}
-              >
-                Review in Cases
-              </button>
+                  onClick={() => {
+                    setCasesUnplottedOnly(true);
+                    setCasesMapVisibleOnly(false);
+                    goToCasesPage(1);
+                    setSidebarTab("cases");
+                  }}
+                >
+                  Review in Cases
+                </button>
             </p>
           </div>
           <div className="monitor-notice monitor-desktop-only" role="status">
@@ -786,7 +790,12 @@ export function WorldMonitor({ initial }: Props) {
                 <button
                   type="button"
                   className="text-[var(--accent)] hover:underline"
-                  onClick={() => setSidebarTab("cases")}
+                  onClick={() => {
+                    setCasesUnplottedOnly(true);
+                    setCasesMapVisibleOnly(false);
+                    goToCasesPage(1);
+                    setSidebarTab("cases");
+                  }}
                 >
                   Review them in Cases
                 </button>
@@ -930,6 +939,7 @@ export function WorldMonitor({ initial }: Props) {
             isPlayingTimeline={isPlayingTimeline}
             onClearMapFilters={clearMapFilters}
             mapFiltersActive={mapFiltersActive}
+            hasGhostPins={data.ghostPins.length > 0}
           />
           {compareMode ? (
             <div className="monitor-compare-banner" role="status">
@@ -959,7 +969,6 @@ export function WorldMonitor({ initial }: Props) {
             ghostPins={data.ghostPins}
             newsPins={data.newsPins}
             countryStats={choroplethStats}
-            pinIndex={data.pinIndex}
             selectedCountry={filters.country ?? ""}
             selectedCaseId={selectedCaseId}
             compareCaseId={compareCaseId}
@@ -1312,21 +1321,39 @@ export function WorldMonitor({ initial }: Props) {
                   {paginatedCases.total.toLocaleString()}
                 </p>
               ) : null}
-              {mapFiltersActive ? (
+              {mapFiltersActive || unplottedCount > 0 ? (
                 <div className="monitor-cases-toolbar mt-2">
                   <p className="text-xs text-[var(--muted)]">
                     {visiblePins.length} of {data.pins.length} plotted cases visible on map
                   </p>
-                  <button
-                    type="button"
-                    className={`monitor-map-toggle text-xs ${casesMapVisibleOnly ? "is-active" : ""}`}
-                    onClick={() => {
-                      setCasesMapVisibleOnly((v) => !v);
-                      goToCasesPage(1);
-                    }}
-                  >
-                    {casesMapVisibleOnly ? "Showing map-visible only" : "Map-visible only"}
-                  </button>
+                  <div className="flex flex-wrap gap-2">
+                    {mapFiltersActive ? (
+                      <button
+                        type="button"
+                        className={`monitor-map-toggle text-xs ${casesMapVisibleOnly ? "is-active" : ""}`}
+                        onClick={() => {
+                          setCasesMapVisibleOnly((v) => !v);
+                          setCasesUnplottedOnly(false);
+                          goToCasesPage(1);
+                        }}
+                      >
+                        {casesMapVisibleOnly ? "Showing map-visible only" : "Map-visible only"}
+                      </button>
+                    ) : null}
+                    {unplottedCount > 0 ? (
+                      <button
+                        type="button"
+                        className={`monitor-map-toggle text-xs ${casesUnplottedOnly ? "is-active" : ""}`}
+                        onClick={() => {
+                          setCasesUnplottedOnly((v) => !v);
+                          setCasesMapVisibleOnly(false);
+                          goToCasesPage(1);
+                        }}
+                      >
+                        {casesUnplottedOnly ? "Showing cases not on map" : "Not on map"}
+                      </button>
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
               <ul className="monitor-case-list mt-3">
@@ -1395,14 +1422,18 @@ export function WorldMonitor({ initial }: Props) {
                   <li className="list-none py-2">
                     <EmptyState
                       title={
-                        casesMapVisibleOnly && cases.length
-                          ? "No map-visible cases"
-                          : "No cases match"
+                        casesUnplottedOnly && cases.length
+                          ? "No cases without coordinates"
+                          : casesMapVisibleOnly && cases.length
+                            ? "No map-visible cases"
+                            : "No cases match"
                       }
                       description={
-                        casesMapVisibleOnly && cases.length
-                          ? "Toggle off “Map visible only” or adjust filters in Overview."
-                          : "Adjust filters in the Overview tab or clear active chips."
+                        casesUnplottedOnly && cases.length
+                          ? "Toggle off “Not on map” or adjust filters in Overview."
+                          : casesMapVisibleOnly && cases.length
+                            ? "Toggle off “Map visible only” or adjust filters in Overview."
+                            : "Adjust filters in the Overview tab or clear active chips."
                       }
                       actions={[
                         { href: "/archive", label: "Browse archive", primary: true },

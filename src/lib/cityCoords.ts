@@ -1,6 +1,9 @@
 /** City-level coordinates inferred from case names / locations (longest match first). */
 export const CITY_FROM_TEXT: [RegExp, { lat: number; lng: number }, string, string?][] = [
   [/\bkansas city\b/, { lat: 39.0997, lng: -94.5786 }, "Kansas City", "US"],
+  [/\bmoscow,\s*idaho\b/, { lat: 46.7324, lng: -117.0002 }, "Moscow, Idaho", "US"],
+  [/\bmidland[–-]odessa\b|\bodessa,\s*texas\b/, { lat: 31.8457, lng: -102.3676 }, "Odessa, Texas", "US"],
+  [/\bheathrow\b/, { lat: 51.47, lng: -0.4543 }, "Heathrow"],
   [/\bbirmingham\b/, { lat: 52.4862, lng: -1.8904 }, "Birmingham", "GB"],
   [/\bnottingham\b/, { lat: 52.9548, lng: -1.1581 }, "Nottingham", "GB"],
   [/\b(glasgow)\b/, { lat: 55.8642, lng: -4.2518 }, "Glasgow", "GB"],
@@ -17,7 +20,7 @@ export const CITY_FROM_TEXT: [RegExp, { lat: number; lng: number }, string, stri
   [/\bwestminster\b/, { lat: 51.4995, lng: -0.1248 }, "Westminster", "GB"],
   [/\bbasra\b/, { lat: 30.5085, lng: 47.7804 }, "Basra", "IQ"],
   [/\bsadr city\b/, { lat: 33.3803, lng: 44.395 }, "Sadr City, Baghdad"],
-  [/\bodesa\b|\bodessa\b/, { lat: 46.4825, lng: 30.7233 }, "Odesa"],
+  [/\bodesa\b|\bodessa\b/, { lat: 46.4825, lng: 30.7233 }, "Odesa", "UA"],
   [/\bbaghdad\b/, { lat: 33.3152, lng: 44.3661 }, "Baghdad"],
   [/\bkabul\b/, { lat: 34.5553, lng: 69.2075 }, "Kabul"],
   [/\b(fez|fes)\b/, { lat: 34.0181, lng: -5.0078 }, "Fez"],
@@ -39,7 +42,7 @@ export const CITY_FROM_TEXT: [RegExp, { lat: number; lng: number }, string, stri
   [/\bparis\b/, { lat: 48.8566, lng: 2.3522 }, "Paris"],
   [/\bberlin\b/, { lat: 52.52, lng: 13.405 }, "Berlin"],
   [/\bmunich\b/, { lat: 48.1351, lng: 11.582 }, "Munich"],
-  [/\bmoscow\b/, { lat: 55.7558, lng: 37.6173 }, "Moscow"],
+  [/\bmoscow\b/, { lat: 55.7558, lng: 37.6173 }, "Moscow", "RU"],
   [/\b(kyiv|kiev)\b/, { lat: 50.4501, lng: 30.5234 }, "Kyiv"],
   [/\bbeirut\b/, { lat: 33.8938, lng: 35.5018 }, "Beirut"],
   [/\bjerusalem\b/, { lat: 31.7683, lng: 35.2137 }, "Jerusalem"],
@@ -78,6 +81,7 @@ export function inferCityFromText(
     if (expectedCountry && country && country !== "OTHER" && country !== expectedCountry) {
       continue;
     }
+    if (label === "Odesa" && /\b(texas|midland)\b/.test(lower)) continue;
     return { point, label };
   }
   return null;

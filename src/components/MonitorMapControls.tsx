@@ -39,6 +39,7 @@ type Props = {
   shareCopied?: boolean;
   mapFiltersActive?: boolean;
   onClearMapFilters?: () => void;
+  hasGhostPins?: boolean;
 };
 
 export function MonitorMapControls({
@@ -66,6 +67,7 @@ export function MonitorMapControls({
   shareCopied,
   mapFiltersActive = false,
   onClearMapFilters,
+  hasGhostPins = false,
 }: Props) {
   const decades = decadeMarkers(view.timelineMinYear, view.timelineMaxYear);
   const filtered = visibleCount !== caseCount;
@@ -262,14 +264,16 @@ export function MonitorMapControls({
               <option value="curated">Curated + verified</option>
               <option value="hide-composite">Hide teaching (CS-####)</option>
             </select>
-            <label className="monitor-map-check">
-              <input
-                type="checkbox"
-                checked={view.showGhostPins}
-                onChange={(e) => onChange({ showGhostPins: e.target.checked })}
-              />
-              Unplotted estimates
-            </label>
+            {hasGhostPins ? (
+              <label className="monitor-map-check">
+                <input
+                  type="checkbox"
+                  checked={view.showGhostPins}
+                  onChange={(e) => onChange({ showGhostPins: e.target.checked })}
+                />
+                Unplotted estimates
+              </label>
+            ) : null}
             <label className="monitor-map-check">
               <input
                 type="checkbox"
