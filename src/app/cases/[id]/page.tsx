@@ -18,12 +18,12 @@ import { RelatedCases } from "@/components/RelatedCases";
 import { ShareLinkButton } from "@/components/ShareLinkButton";
 import { CaseStatusBadge } from "@/components/ui";
 import { getActiveTab, CASE_TABS, dossierShareUrl } from "@/lib/case-tabs";
+import { getTheories } from "@/lib/data";
 import {
-  getAllCases,
-  getCaseBySlug,
-  getDocumentsForCase,
-  getTheories,
-} from "@/lib/data";
+  getAllCasesAsync,
+  getCaseByIdOrSlugAsync,
+  getDocumentsForCaseAsync,
+} from "@/lib/dataServer";
 import type { CrimeCase } from "@/lib/types";
 import {
   CRIME_CATEGORY_LABELS,
@@ -44,10 +44,8 @@ import {
   shouldIndexCase,
 } from "@/lib/casePublishState";
 
-function getCaseByIdOrSlug(idOrSlug: string): CrimeCase | undefined {
-  const key = decodeURIComponent(idOrSlug);
-  const found = getAllCases().find((c) => c.id === key) ?? getCaseBySlug(key);
-  return found ? getCaseBySlug(found.slug) ?? found : undefined;
+async function getCaseByIdOrSlug(idOrSlug: string): Promise<CrimeCase | undefined> {
+  return getCaseByIdOrSlugAsync(idOrSlug);
 }
 export const dynamicParams = true;
 export const dynamic = "force-dynamic";
@@ -63,7 +61,7 @@ type Props = {
 };
 
 export async function generateStaticParams() {
-  return getAllCases()
+  return (await getAllCasesAsync())
     .filter((c) => c.featured)
     .slice(0, 24)
     .map((c) => ({ id: c.slug }));
@@ -71,7 +69,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const c = getCaseByIdOrSlug(id);
+  const c = await getCaseByIdOrSlug(id);
   if (!c) return { title: "Case not found" };
   const url = `${getSiteUrl()}/cases/${c.slug}`;
   const primaryImage = getPrimaryCaseImage(c.slug);
@@ -102,7 +100,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CasePage({ params, searchParams }: Props) {
   const { id } = await params;
   const sp = await searchParams;
-  const crimeCase = getCaseByIdOrSlug(id);
+  const crimeCase = await getCaseByIdOrSlug(id);
   if (!crimeCase) notFound();
 
   if (decodeURIComponent(id) !== crimeCase.slug) {
@@ -123,9 +121,9 @@ export default async function CasePage({ params, searchParams }: Props) {
     status: crimeCase.status === "unsolved" ? "unsolved" : "",
   };
 
-  const docs = getDocumentsForCase(crimeCase.slug);
+  const docs = await getDocumentsForCaseAsync(crimeCase.slug);
   const { analysis } = crimeCase;
-  const allCases = getAllCases();
+  const allCases = await getAllCasesAsync();
   const { prev: prevCase, next: nextCase } = getAdjacentCases(crimeCase.slug, allCases);
   const dossierUrl = dossierShareUrl(crimeCase.slug, tab, {
     hasNarrative: Boolean(narrative),

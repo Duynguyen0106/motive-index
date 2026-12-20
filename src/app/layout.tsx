@@ -11,6 +11,7 @@ import { SkipLink } from "@/components/SkipLink";
 import { ThemeInitScript } from "@/components/ThemeInitScript";
 import { DEFAULT_DESCRIPTION, getSiteUrl, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
+import "./monitor.css";
 
 const literata = localFont({
   src: [

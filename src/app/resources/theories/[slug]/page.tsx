@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { PageHeader } from "@/components/PageHeader";
 import { QuickLinks } from "@/components/ui";
-import { getCaseBySlug, getTheories, getTheoryBySlug } from "@/lib/data";
+import { getTheories, getTheoryBySlug } from "@/lib/data";
+import { getCaseBySlugAsync } from "@/lib/dataServer";
 import { FRAMEWORK_LABELS } from "@/lib/types";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -24,10 +25,12 @@ export default async function TheoryPage({ params }: Props) {
   const theory = getTheoryBySlug(slug);
   if (!theory) notFound();
 
-  const relatedCases = theory.relatedCaseSlugs.map((s) => ({
-    slug: s,
-    name: getCaseBySlug(s)?.name ?? s,
-  }));
+  const relatedCases = await Promise.all(
+    theory.relatedCaseSlugs.map(async (s) => ({
+      slug: s,
+      name: (await getCaseBySlugAsync(s))?.name ?? s,
+    })),
+  );
 
   return (
     <div className="site-shell py-10 md:py-14 pb-16">

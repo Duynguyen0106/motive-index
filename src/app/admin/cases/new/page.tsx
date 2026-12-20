@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CaseCreateForm } from "@/components/CaseCreateForm";
 import { LogoutButton } from "@/components/LogoutButton";
-import { getAdminSession } from "@/lib/auth";
+import { requireAdminSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export const metadata = {
 };
 
 export default async function AdminNewCasePage() {
-  const session = await getAdminSession();
+  const session = await requireAdminSession("/admin/cases/new");
   return (
     <div className="site-shell py-12">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
@@ -21,7 +21,7 @@ export default async function AdminNewCasePage() {
           </p>
           <h1 className="display mt-2 text-4xl">Create case</h1>
           <p className="mt-2 text-sm text-[var(--ink-soft)]">
-            Signed in as {session?.email ?? "admin"}. Use extraction to pre-fill
+            Signed in as {session.email}. Use extraction to pre-fill
             the form, then review and save.
           </p>
         </div>

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { searchDocuments } from "@/lib/data";
+import { searchDocumentsAsync } from "@/lib/dataServer";
 import { DOCUMENT_TYPE_LABELS } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ documents: [] });
   }
 
-  const hits = searchDocuments({
+  const hits = (await searchDocumentsAsync({
     q,
     crimeCategory: "",
     psychologicalFactor: "",
@@ -26,7 +26,7 @@ export async function GET(req: Request) {
     documentType: "",
     status: "",
     catalogTier: "",
-  })
+  }))
     .slice(0, limit)
     .map((d) => ({
       id: d.id,

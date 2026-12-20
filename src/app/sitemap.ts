@@ -1,9 +1,10 @@
 import type { MetadataRoute } from "next";
-import { getAllCases, getTheories } from "@/lib/data";
+import { getTheories } from "@/lib/data";
+import { getAllCasesAsync } from "@/lib/dataServer";
 import { shouldIndexCase } from "@/lib/casePublishState";
 import { getSiteUrl } from "@/lib/seo";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = getSiteUrl();
   const now = new Date();
 
@@ -21,7 +22,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${base}/contribute`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
   ];
 
-  const caseRoutes: MetadataRoute.Sitemap = getAllCases()
+  const caseRoutes: MetadataRoute.Sitemap = (await getAllCasesAsync())
     .filter(shouldIndexCase)
     .map((c) => ({
     url: `${base}/cases/${c.slug}`,

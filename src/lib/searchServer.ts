@@ -1,9 +1,10 @@
-import { searchCases, searchDocuments } from "@/lib/data";
+import { searchDocumentsAsync, searchPublicCasesAsync } from "@/lib/dataServer";
 import type { SearchFilters } from "@/lib/types";
 
-export function runSearch(filters: SearchFilters) {
-  return {
-    cases: searchCases(filters),
-    documents: searchDocuments(filters),
-  };
+export async function runSearch(filters: SearchFilters) {
+  const [cases, documents] = await Promise.all([
+    searchPublicCasesAsync(filters),
+    searchDocumentsAsync(filters),
+  ]);
+  return { cases, documents };
 }

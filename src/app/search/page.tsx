@@ -16,7 +16,7 @@ import {
 } from "@/lib/types";
 import type { CrimeCategory, CountryCode, DocumentType, PsychologicalFactor, TheoreticalFramework } from "@/lib/types";
 import { COUNTRY_LABELS, listCountryOptions, resolveCaseCountry } from "@/lib/country";
-import { getPublicCases } from "@/lib/data";
+import { getPublicCasesAsync } from "@/lib/dataServer";
 import {
   DEFAULT_ARCHIVE_PAGE_SIZE,
   DEFAULT_DOC_PAGE_SIZE,
@@ -40,7 +40,7 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 export default async function SearchPage({ searchParams }: Props) {
   const raw = await searchParams;
   const filters = parseSearchParams(raw);
-  const { cases: allMatchingCases, documents: allDocuments } = runSearch(filters);
+  const { cases: allMatchingCases, documents: allDocuments } = await runSearch(filters);
   const sort = parseArchiveSort(typeof raw.sort === "string" ? raw.sort : undefined);
   const sortedCases = sortArchiveCases(allMatchingCases, sort);
   const page = Math.max(1, Number(raw.page) || 1);
@@ -58,7 +58,7 @@ export default async function SearchPage({ searchParams }: Props) {
   const cases = paginated.items;
   const documents = paginatedDocs.items;
   const searchOpts = { pageSize, sort, docPage, docPageSize };
-  const countryOptions = listCountryOptions(getPublicCases());
+  const countryOptions = listCountryOptions(await getPublicCasesAsync());
   const hasQuery = hasActiveFilters(filters);
   const focusSearch = raw.focus === "1" || raw.focus === "true";
   const monitorHref = monitorUrlFromFilters({

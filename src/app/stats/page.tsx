@@ -6,15 +6,15 @@ import { PageHeader } from "@/components/PageHeader";
 import { StatsExpandableChart } from "@/components/StatsExpandableChart";
 import { QuickLinks, StatBar } from "@/components/ui";
 import { getCachedArchiveStats } from "@/lib/archiveStats";
-import { getPublicCases } from "@/lib/data";
+import { getPublicCasesAsync } from "@/lib/dataServer";
 
 export const metadata: Metadata = {
   title: "Archive statistics",
   description: "Catalog analytics across 10,000+ forensic psychology dossiers.",
 };
 
-export default function StatsPage() {
-  const stats = getCachedArchiveStats(getPublicCases(), {
+export default async function StatsPage() {
+  const stats = getCachedArchiveStats(await getPublicCasesAsync(), {
     country: 50,
     category: 20,
     psychFactor: 20,
