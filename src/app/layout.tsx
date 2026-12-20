@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, Literata } from "next/font/google";
+import localFont from "next/font/local";
 import { Suspense } from "react";
 import { CommandPaletteHost } from "@/components/CommandPalette";
 import { KeyboardShortcuts } from "@/components/KeyboardShortcuts";
@@ -12,16 +12,27 @@ import { ThemeInitScript } from "@/components/ThemeInitScript";
 import { DEFAULT_DESCRIPTION, getSiteUrl, SITE_NAME } from "@/lib/seo";
 import "./globals.css";
 
-const literata = Literata({
+const literata = localFont({
+  src: [
+    { path: "./fonts/literata-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/literata-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/literata-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "./fonts/literata-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-literata",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  adjustFontFallback: "Times New Roman",
 });
 
-const plex = IBM_Plex_Sans({
+const plex = localFont({
+  src: [
+    { path: "./fonts/ibm-plex-sans-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/ibm-plex-sans-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/ibm-plex-sans-latin-600-normal.woff2", weight: "600", style: "normal" },
+  ],
   variable: "--font-plex",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  display: "swap",
+  adjustFontFallback: "Arial",
 });
 
 export const metadata: Metadata = {
