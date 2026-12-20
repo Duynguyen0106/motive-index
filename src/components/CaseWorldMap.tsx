@@ -47,7 +47,6 @@ type Props = {
   ghostPins?: MonitorGhostPin[];
   newsPins?: MonitorNewsPin[];
   countryStats?: CountryMonitorStat[];
-  pinIndex?: Record<string, { lat: number; lng: number; slug: string }>;
   selectedCountry?: CountryCode | "";
   selectedCaseId?: string;
   compareCaseId?: string;
@@ -115,7 +114,6 @@ export function CaseWorldMap({
   ghostPins = [],
   newsPins = [],
   countryStats = [],
-  pinIndex = {},
   selectedCountry = "",
   selectedCaseId = "",
   compareCaseId = "",
@@ -231,7 +229,6 @@ export function CaseWorldMap({
           showCoverageOnHover: false,
           maxClusterRadius: 52,
           spiderfyOnMaxZoom: true,
-          disableClusteringAtZoom: 8,
           iconCreateFunction: (group) => {
             const count = group.getChildCount();
             const hasUnsolved = group
@@ -415,7 +412,7 @@ export function CaseWorldMap({
             const el = marker.getElement();
             if (!el) return;
             el.setAttribute("role", "button");
-            el.setAttribute("aria-label", `${pin.name}, ${pin.yearStart}`);
+            el.setAttribute("aria-label", `${pin.name}, ${pin.yearUnknown ? "year unknown" : pin.yearStart}`);
             el.tabIndex = 0;
           });
           marker.on("keydown", (event) => {
@@ -548,9 +545,7 @@ export function CaseWorldMap({
 
       if (!view.showRelatedArcs) return;
       for (const slug of origin.relatedCaseSlugs) {
-        const target =
-          pinIndex[slug] ??
-          filteredPins.find((p) => p.slug === slug || p.id === slug);
+        const target = filteredPins.find((p) => p.slug === slug || p.id === slug);
         if (!target) continue;
         const arc = L.polyline(
           [
@@ -567,7 +562,7 @@ export function CaseWorldMap({
         layer.addLayer(arc);
       }
     })();
-  }, [filteredPins, pinIndex, ready, selectedCaseId, compareCaseId, view.showRelatedArcs]);
+  }, [filteredPins, ready, selectedCaseId, compareCaseId, view.showRelatedArcs]);
 
   // Fly to both pins when comparing
   useEffect(() => {
@@ -932,8 +927,8 @@ export function MonitorCaseCard({
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <p className="label mb-0">
-            {pin.yearStart}
-            {pin.yearEnd ? `–${pin.yearEnd}` : ""}
+            {pin.yearUnknown ? "Year unknown" : pin.yearStart}
+            {!pin.yearUnknown && pin.yearEnd ? `–${pin.yearEnd}` : ""}
           </p>
           {unsolved ? <span className="monitor-pill monitor-pill-open">unsolved</span> : null}
           <span className="monitor-pill monitor-pill-lang">{tierLabel}</span>

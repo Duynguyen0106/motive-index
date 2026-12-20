@@ -48,10 +48,11 @@ export function pinInBbox(
 }
 
 export function pinInTimeline(
-  pin: Pick<MonitorCasePin, "yearStart" | "yearEnd">,
+  pin: Pick<MonitorCasePin, "yearStart" | "yearEnd" | "yearUnknown">,
   minYear: number,
   maxYear: number,
 ): boolean {
+  if (pin.yearUnknown) return true;
   const end = pin.yearEnd ?? pin.yearStart;
   return end >= minYear && pin.yearStart <= maxYear;
 }
