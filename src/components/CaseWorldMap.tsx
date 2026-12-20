@@ -231,7 +231,6 @@ export function CaseWorldMap({
           showCoverageOnHover: false,
           maxClusterRadius: 52,
           spiderfyOnMaxZoom: true,
-          disableClusteringAtZoom: 8,
           iconCreateFunction: (group) => {
             const count = group.getChildCount();
             const hasUnsolved = group

@@ -1,5 +1,21 @@
 /** City-level coordinates inferred from case names / locations (longest match first). */
-export const CITY_FROM_TEXT: [RegExp, { lat: number; lng: number }, string][] = [
+export const CITY_FROM_TEXT: [RegExp, { lat: number; lng: number }, string, string?][] = [
+  [/\bkansas city\b/, { lat: 39.0997, lng: -94.5786 }, "Kansas City", "US"],
+  [/\bbirmingham\b/, { lat: 52.4862, lng: -1.8904 }, "Birmingham", "GB"],
+  [/\bnottingham\b/, { lat: 52.9548, lng: -1.1581 }, "Nottingham", "GB"],
+  [/\b(glasgow)\b/, { lat: 55.8642, lng: -4.2518 }, "Glasgow", "GB"],
+  [/\bliverpool\b/, { lat: 53.4084, lng: -2.9916 }, "Liverpool", "GB"],
+  [/\bleeds\b/, { lat: 53.8008, lng: -1.5491 }, "Leeds", "GB"],
+  [/\bbelfast\b/, { lat: 54.5973, lng: -5.9301 }, "Belfast", "GB"],
+  [/\bdublin\b/, { lat: 53.3498, lng: -6.2603 }, "Dublin"],
+  [/\bbradford\b/, { lat: 53.796, lng: -1.7594 }, "Bradford", "GB"],
+  [/\bleicester(?!\s+square)\b/, { lat: 52.6369, lng: -1.1398 }, "Leicester", "GB"],
+  [/\bcoventry\b/, { lat: 52.4068, lng: -1.5197 }, "Coventry", "GB"],
+  [/\bbristol\b/, { lat: 51.4545, lng: -2.5879 }, "Bristol", "GB"],
+  [/\bhainault\b/, { lat: 51.6037, lng: 0.0934 }, "Hainault", "GB"],
+  [/\b(king'?s cross|euston)\b/, { lat: 51.5308, lng: -0.1238 }, "King's Cross, London", "GB"],
+  [/\bwestminster\b/, { lat: 51.4995, lng: -0.1248 }, "Westminster", "GB"],
+  [/\bbasra\b/, { lat: 30.5085, lng: 47.7804 }, "Basra", "IQ"],
   [/\bsadr city\b/, { lat: 33.3803, lng: 44.395 }, "Sadr City, Baghdad"],
   [/\bodesa\b|\bodessa\b/, { lat: 46.4825, lng: 30.7233 }, "Odesa"],
   [/\bbaghdad\b/, { lat: 33.3152, lng: 44.3661 }, "Baghdad"],
@@ -52,10 +68,17 @@ export const CITY_FROM_TEXT: [RegExp, { lat: number; lng: number }, string][] = 
   [/\bwhitechapel\b/, { lat: 51.5154, lng: -0.0606 }, "Whitechapel, London"],
 ];
 
-export function inferCityFromText(text: string): { point: { lat: number; lng: number }; label: string } | null {
+export function inferCityFromText(
+  text: string,
+  country?: string,
+): { point: { lat: number; lng: number }; label: string } | null {
   const lower = text.toLowerCase();
-  for (const [pattern, point, label] of CITY_FROM_TEXT) {
-    if (pattern.test(lower)) return { point, label };
+  for (const [pattern, point, label, expectedCountry] of CITY_FROM_TEXT) {
+    if (!pattern.test(lower)) continue;
+    if (expectedCountry && country && country !== "OTHER" && country !== expectedCountry) {
+      continue;
+    }
+    return { point, label };
   }
   return null;
 }

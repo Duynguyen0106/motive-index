@@ -87,6 +87,7 @@ export const COUNTRY_CENTROIDS: Record<CountryCode, GeoPoint> = {
 /** Alternate country centroids used by imported catalog rows. */
 const ALTERNATE_COUNTRY_CENTROIDS: GeoPoint[] = [
   { lat: 46.6034, lng: 1.8883 }, // France, common gazetteer centroid
+  { lat: 54, lng: -2 }, // United Kingdom, Wikidata country coordinate
 ];
 
 /** True when a point is a country centroid rather than a city location. */
@@ -115,15 +116,18 @@ export function isInvalidMapCoord(lat: number, lng: number): boolean {
   return false;
 }
 
+/** True when a stored point is too coarse to treat as a city location. */
+export function isCoarseMapCoord(lat: number, lng: number): boolean {
+  if (isCountryCentroidCoord(lat, lng)) return true;
+  return Number.isInteger(lat) && Number.isInteger(lng);
+}
+
 function locationHintCoords(text: string): GeoPoint | null {
   const lower = text.toLowerCase();
-  if (/\bkansas\b/.test(lower)) return { lat: 37.6872, lng: -97.3301 };
+  if (/\bkansas\b/.test(lower)) return { lat: 38.5, lng: -98.0 };
   if (/\bflorida\b/.test(lower)) return { lat: 27.9944, lng: -81.7603 };
-  if (/\bcalifornia\b|san francisco|northern california/.test(lower)) {
-    return { lat: 37.7749, lng: -122.4194 };
-  }
-  if (/\bengland|manchester|united kingdom/.test(lower)) {
-    return { lat: 53.4478, lng: -2.0809 };
+  if (/\bcalifornia\b|northern california/.test(lower)) {
+    return { lat: 36.7783, lng: -119.4179 };
   }
   return null;
 }
@@ -149,30 +153,38 @@ function resolveCaseGeoInner(c: CaseGeoInput): ResolvedCaseGeo | null {
   }
 
   const slugPoint = getCatalogCoords(c.slug);
-  if (slugPoint && !isInvalidMapCoord(slugPoint.lat, slugPoint.lng)) {
-    return { point: slugPoint, accuracy: accuracyForPoint(slugPoint, false) };
+  const storedPoint =
+    typeof c.lat === "number" && typeof c.lng === "number"
+      ? { lat: c.lat, lng: c.lng }
+      : null;
+  const precisePoint = [slugPoint, storedPoint].find(
+    (point) =>
+      point &&
+      !isInvalidMapCoord(point.lat, point.lng) &&
+      !isCoarseMapCoord(point.lat, point.lng),
+  );
+  if (precisePoint) {
+    return { point: precisePoint, accuracy: accuracyForPoint(precisePoint, false) };
   }
 
-  const city = inferCityFromText(text);
+  const city = inferCityFromText(text, country);
   if (city) return { point: city.point, accuracy: "city" };
 
-  const hint = locationHintCoords(text);
-  if (hint) return { point: hint, accuracy: "city" };
-
-  if (
-    typeof c.lat === "number" &&
-    typeof c.lng === "number" &&
-    !isInvalidMapCoord(c.lat, c.lng)
-  ) {
-    const point = { lat: c.lat, lng: c.lng };
-    return { point, accuracy: accuracyForPoint(point, false) };
-  }
-
+  const coarsePoint = [slugPoint, storedPoint].find(
+    (point) => point && !isInvalidMapCoord(point.lat, point.lng),
+  );
   if (country !== "OTHER") {
     const point = COUNTRY_CENTROIDS[country];
-    if (isInvalidMapCoord(point.lat, point.lng)) return null;
-    return { point, accuracy: "centroid" };
+    if (!isInvalidMapCoord(point.lat, point.lng)) {
+      return { point, accuracy: "centroid" };
+    }
   }
+  if (coarsePoint) {
+    return { point: coarsePoint, accuracy: "centroid" };
+  }
+
+  const hint = locationHintCoords(text);
+  if (hint) return { point: hint, accuracy: "centroid" };
 
   return null;
 }
@@ -255,12 +267,20 @@ function hashJitter(seed: string): { lat: number; lng: number } {
   return { lat: a, lng: b };
 }
 
-/** Spread centroid pins slightly so stacks remain readable without drifting far from true region. */
+/** Spread stacked pins so shared coordinates stay selectable without leaving the region. */
 export function spreadPins(pins: MonitorCasePin[]): MonitorCasePin[] {
+  const counts = new Map<string, number>();
+  for (const pin of pins) {
+    const key = `${pin.lat.toFixed(4)},${pin.lng.toFixed(4)}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
   return pins.map((p) => {
-    if (p.coordAccuracy === "city") return p;
+    const key = `${p.lat.toFixed(4)},${p.lng.toFixed(4)}`;
+    const stacked = (counts.get(key) ?? 0) > 1;
+    if (p.coordAccuracy === "city" && !stacked) return p;
     const jitter = hashJitter(p.slug);
-    const scale = p.coordAccuracy === "centroid" ? 0.45 : 0.3;
+    const scale = p.coordAccuracy === "city" ? 0.035 : p.coordAccuracy === "centroid" ? 0.45 : 0.3;
     return {
       ...p,
       lat: p.lat + jitter.lat * scale,
