@@ -215,7 +215,9 @@ export async function analyzeWithOptionalLLM(input: {
       return fallback();
     }
 
-    const data = await res.json();
+    const data = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
     const raw = JSON.parse(data.choices?.[0]?.message?.content ?? "{}");
     const parsed = forensicAnalysisSchema.safeParse({
       ...raw,

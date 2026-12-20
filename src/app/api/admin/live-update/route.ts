@@ -12,7 +12,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized — sign in at /login" }, { status: 401 });
   }
 
-  const body = await req.json().catch(() => ({}));
+  const body = (await req.json().catch(() => ({}))) as {
+    limit?: unknown;
+    llmNarrative?: unknown;
+    analyze?: unknown;
+    generateNarrative?: unknown;
+  };
   const limit = typeof body.limit === "number" ? Math.min(body.limit, 5) : 3;
   const llmNarrative = body.llmNarrative === true;
 

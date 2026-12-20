@@ -72,6 +72,11 @@ function writeStore(store: Store): void {
     if (process.env.NODE_ENV === "production") {
       console.error(`[data] persist failed: ${message}`);
     }
+    // Cloudflare Workers have an ephemeral filesystem. Keep the in-memory
+    // catalog usable for public reads; durable writes still need Supabase.
+    if (typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers") {
+      return;
+    }
     throw new Error(`Failed to persist store: ${message}`);
   }
 }

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./mobile.css";
 
 /* Crime Scene palette + forensic AI terminal theme */
 :root {
@@ -4766,5 +4767,3 @@ html[data-theme="light"] .keyboard-help-fab {
   overflow-wrap: anywhere;
   word-wrap: break-word;
 }
-
-@import "./mobile.css";

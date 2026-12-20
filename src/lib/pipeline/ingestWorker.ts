@@ -67,17 +67,29 @@ function readSeen(): Record<string, string> {
 }
 
 function writeSeen(seen: Record<string, string>) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.writeFileSync(SEEN_PATH, JSON.stringify(seen, null, 2));
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(SEEN_PATH, JSON.stringify(seen, null, 2));
+  } catch (err) {
+    console.warn(
+      `[ingest] could not persist seen headlines: ${err instanceof Error ? err.message : err}`,
+    );
+  }
 }
 
 function logJob(entry: Record<string, unknown>) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  const prev = fs.existsSync(JOBS_PATH)
-    ? (JSON.parse(fs.readFileSync(JOBS_PATH, "utf8")) as unknown[])
-    : [];
-  const next = [{ at: new Date().toISOString(), ...entry }, ...prev].slice(0, 100);
-  fs.writeFileSync(JOBS_PATH, JSON.stringify(next, null, 2));
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    const prev = fs.existsSync(JOBS_PATH)
+      ? (JSON.parse(fs.readFileSync(JOBS_PATH, "utf8")) as unknown[])
+      : [];
+    const next = [{ at: new Date().toISOString(), ...entry }, ...prev].slice(0, 100);
+    fs.writeFileSync(JOBS_PATH, JSON.stringify(next, null, 2));
+  } catch (err) {
+    console.warn(
+      `[ingest] could not persist job log: ${err instanceof Error ? err.message : err}`,
+    );
+  }
 }
 
 function decodeXml(value: string): string {

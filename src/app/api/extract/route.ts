@@ -108,7 +108,9 @@ export async function POST(req: Request) {
       });
     }
 
-    const data = await res.json();
+    const data = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
     const raw = JSON.parse(data.choices?.[0]?.message?.content ?? "{}");
     const checked = extractedSchema.safeParse(raw);
     if (!checked.success) {
