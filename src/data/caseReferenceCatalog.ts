@@ -167,10 +167,10 @@ const HAND_CURATED_REFERENCE_OVERRIDES: Record<string, CaseReference[]> = {
     },
     {
       id: "ref-gsk-fbi",
-      citation: "U.S. Department of Justice — Golden State Killer sentencing announcement (2020).",
+      citation: "Sacramento County District Attorney — Golden State Killer sentencing materials (2020).",
       kind: "report",
-      url: "https://www.justice.gov/usao-edca/pr/golden-state-killer-joseph-james-deangelo-sentenced-life-prison",
-      note: "Official chronology across Northern and Southern California jurisdictions.",
+      url: "https://www.sacda.org/media/gsk-media-downloads/",
+      note: "Official sentencing record from the county that imposed the 2020 sentence.",
     },
   ],
   "david-berkowitz": [

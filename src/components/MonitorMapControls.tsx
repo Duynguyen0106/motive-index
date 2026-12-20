@@ -324,33 +324,39 @@ export function MonitorMapControls({
                 ) : null}
               </div>
               <div className="monitor-timeline-sliders">
-                <input
-                  type="range"
-                  min={TIMELINE_YEAR_MIN}
-                  max={TIMELINE_YEAR_MAX}
-                  value={view.timelineMinYear}
-                  onChange={(e) =>
-                    onChange({
-                      timelineMinYear: Math.min(parseInt(e.target.value, 10), view.timelineMaxYear - 1),
-                    })
-                  }
-                  aria-label="Timeline start year"
-                />
-                <input
-                  type="range"
-                  min={TIMELINE_YEAR_MIN}
-                  max={TIMELINE_YEAR_MAX}
-                  value={view.timelineMaxYear}
-                  onChange={(e) =>
-                    onChange({
-                      timelineMaxYear: Math.max(parseInt(e.target.value, 10), view.timelineMinYear + 1),
-                    })
-                  }
-                  aria-label="Timeline end year"
-                />
+                <label className="monitor-timeline-slider">
+                  <span>From {view.timelineMinYear}</span>
+                  <input
+                    type="range"
+                    min={TIMELINE_YEAR_MIN}
+                    max={TIMELINE_YEAR_MAX}
+                    value={view.timelineMinYear}
+                    onChange={(e) =>
+                      onChange({
+                        timelineMinYear: Math.min(parseInt(e.target.value, 10), view.timelineMaxYear - 1),
+                      })
+                    }
+                    aria-label="Timeline start year"
+                  />
+                </label>
+                <label className="monitor-timeline-slider">
+                  <span>To {view.timelineMaxYear}</span>
+                  <input
+                    type="range"
+                    min={TIMELINE_YEAR_MIN}
+                    max={TIMELINE_YEAR_MAX}
+                    value={view.timelineMaxYear}
+                    onChange={(e) =>
+                      onChange({
+                        timelineMaxYear: Math.max(parseInt(e.target.value, 10), view.timelineMinYear + 1),
+                      })
+                    }
+                    aria-label="Timeline end year"
+                  />
+                </label>
               </div>
               <div className="monitor-timeline-decades">
-                {decades.slice(0, 8).map((d) => (
+                {decades.map((d) => (
                   <button
                     key={d}
                     type="button"

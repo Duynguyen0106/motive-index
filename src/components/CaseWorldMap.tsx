@@ -14,6 +14,7 @@ import {
   DEFAULT_MAP_CENTER,
   DEFAULT_MAP_ZOOM,
   ISO3_TO_COUNTRY,
+  MAP_LABEL_TILE_URL,
   MAP_TILE_ATTRIBUTION,
   MAP_TILE_URL,
   MAX_MAP_ZOOM,
@@ -215,6 +216,17 @@ export function CaseWorldMap({
           maxZoom: MAX_MAP_ZOOM,
         }).addTo(map);
 
+        map.createPane("placeLabels");
+        const labelPane = map.getPane("placeLabels");
+        if (labelPane) {
+          labelPane.style.zIndex = "450";
+          labelPane.style.pointerEvents = "none";
+        }
+        L.tileLayer(MAP_LABEL_TILE_URL, {
+          maxZoom: MAX_MAP_ZOOM,
+          pane: "placeLabels",
+        }).addTo(map);
+
         const cluster = L.markerClusterGroup({
           showCoverageOnHover: false,
           maxClusterRadius: 52,
@@ -393,10 +405,24 @@ export function CaseWorldMap({
 
           marker.bindPopup(buildRichPopupHtml(pin), { maxWidth: 280, className: "monitor-leaflet-popup" });
 
-          marker.on("click", () => {
+          const selectPin = () => {
             if (dimmed) return;
             onSelectCaseRef.current?.(pin.id);
             map.flyTo([pin.lat, pin.lng], Math.max(map.getZoom(), 6), { duration: 0.6 });
+          };
+          marker.on("click", selectPin);
+          marker.on("add", () => {
+            const el = marker.getElement();
+            if (!el) return;
+            el.setAttribute("role", "button");
+            el.setAttribute("aria-label", `${pin.name}, ${pin.yearStart}`);
+            el.tabIndex = 0;
+          });
+          marker.on("keydown", (event) => {
+            const key = (event as unknown as KeyboardEvent).key;
+            if (key === "Enter" || key === " ") {
+              selectPin();
+            }
           });
           marker.on("mouseover", () => {
             if (!dimmed) onHoverCaseRef.current?.(pin.id);
@@ -410,7 +436,7 @@ export function CaseWorldMap({
       }
 
     })();
-  }, [filteredPins, contextualPins, ready, selectedCaseId, view.contentLayer, view.layerMode, view.crimeCategoryFilter]);
+  }, [filteredPins, contextualPins, ready, view.contentLayer, view.layerMode, view.crimeCategoryFilter]);
 
   // Update marker highlight on hover/select without rebuilding all markers
   useEffect(() => {

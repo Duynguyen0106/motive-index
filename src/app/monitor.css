@@ -1473,6 +1473,13 @@ a.monitor-news-headline:hover {
   padding: 0 0.25rem;
 }
 
+.monitor-timeline-slider {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
 .monitor-timeline-sliders input[type="range"] {
   width: 100%;
   accent-color: var(--accent);

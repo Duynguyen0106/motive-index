@@ -3,7 +3,7 @@ import { getPublicCasesAsync, getUpdatesAsync } from "@/lib/dataServer";
 import { toMonitorCaseSummary, getProvenanceTier } from "@/lib/caseSummaries";
 import { getPrimaryCaseImage } from "@/lib/caseImages";
 import { COUNTRY_LABELS, listCountryOptions, resolveCaseCountry } from "@/lib/country";
-import { spreadPins, toMonitorPin } from "@/lib/geo";
+import { resolveMonitorCountry, spreadPins, toMonitorPin } from "@/lib/geo";
 import { ghostPinFromCase, newsItemToPin } from "@/lib/monitorMapUtils";
 import type { MonitorGhostPin, MonitorNewsPin } from "@/lib/monitorMapTypes";
 import { parseSearchParams } from "@/lib/search";
@@ -25,7 +25,13 @@ export type UnplottedCase = {
   id: string;
   slug: string;
   name: string;
+  subtitle: string;
+  yearStart: number;
+  yearEnd?: number;
+  status: CrimeCase["status"];
   country: CountryCode;
+  crimeCategories: CrimeCase["crimeCategories"];
+  tags: string[];
   reason: "no_coordinates" | "unknown_region";
 };
 
@@ -39,7 +45,6 @@ export type MonitorPayload = {
   countryOptions: CountryCode[];
   countryStats: CountryMonitorStat[];
   pins: ReturnType<typeof spreadPins>;
-  cases: MonitorCaseSummary[];
   updates: LiveUpdate[];
   worldNews: WorldNewsPayload;
   featuredCase?: MonitorCaseSummary;
@@ -53,7 +58,7 @@ function buildCountryStats(cases: CrimeCase[], allCases: CrimeCase[]): CountryMo
   const byCountry = new Map<CountryCode, CountryMonitorStat>();
 
   for (const c of cases) {
-    const code = resolveCaseCountry(c);
+    const code = resolveMonitorCountry(c);
     const existing = byCountry.get(code) ?? {
       code,
       label: COUNTRY_LABELS[code],
@@ -96,16 +101,25 @@ export async function buildMonitorPayload(
   const plottedIds = new Set(rawPins.map((p) => p.id));
   const unplottedCases = cases
     .filter((c) => !plottedIds.has(c.id))
-    .map((c) => ({
-      id: c.id,
-      slug: c.slug,
-      name: c.name,
-      country: resolveCaseCountry(c),
-      reason:
-        resolveCaseCountry(c) === "OTHER"
-          ? ("unknown_region" as const)
-          : ("no_coordinates" as const),
-    }));
+    .map((c) => {
+      const country = resolveMonitorCountry(c);
+      return {
+        id: c.id,
+        slug: c.slug,
+        name: c.name,
+        subtitle: c.subtitle,
+        yearStart: c.yearStart,
+        yearEnd: c.yearEnd,
+        status: c.status,
+        country,
+        crimeCategories: c.crimeCategories,
+        tags: c.tags,
+        reason:
+          country === "OTHER"
+            ? ("unknown_region" as const)
+            : ("no_coordinates" as const),
+      };
+    });
 
   const ghostPins = unplottedCases
     .map((u) => ghostPinFromCase(u))
@@ -135,10 +149,11 @@ export async function buildMonitorPayload(
     filteredCount: cases.length,
     plottedCount: rawPins.length,
     unplottedCases,
-    countryOptions: listCountryOptions(all),
+    countryOptions: [...new Set(all.map((c) => resolveMonitorCountry(c)))]
+      .filter((code) => code !== "OTHER")
+      .sort((a, b) => COUNTRY_LABELS[a].localeCompare(COUNTRY_LABELS[b])),
     countryStats,
     pins: spreadPins(rawPins),
-    cases: cases.map(toMonitorCaseSummary),
     updates,
     worldNews,
     newsPins,

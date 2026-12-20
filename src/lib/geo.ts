@@ -84,6 +84,19 @@ export const COUNTRY_CENTROIDS: Record<CountryCode, GeoPoint> = {
   OTHER: { lat: 20, lng: 0 },
 };
 
+/** Alternate country centroids used by imported catalog rows. */
+const ALTERNATE_COUNTRY_CENTROIDS: GeoPoint[] = [
+  { lat: 46.6034, lng: 1.8883 }, // France, common gazetteer centroid
+];
+
+/** True when a point is a country centroid rather than a city location. */
+export function isCountryCentroidCoord(lat: number, lng: number): boolean {
+  const points = [...Object.values(COUNTRY_CENTROIDS), ...ALTERNATE_COUNTRY_CENTROIDS];
+  return points.some(
+    (point) => Math.abs(point.lat - lat) < 0.05 && Math.abs(point.lng - lng) < 0.05,
+  );
+}
+
 type CaseGeoInput = Pick<
   CrimeCase,
   "slug" | "name" | "location" | "jurisdiction" | "country" | "lat" | "lng" | "tags"
@@ -122,6 +135,11 @@ export function resolveCaseGeo(c: CaseGeoInput): ResolvedCaseGeo | null {
   return resolved;
 }
 
+function accuracyForPoint(point: GeoPoint, cityMatched: boolean): CoordAccuracy {
+  if (cityMatched) return "city";
+  return isCountryCentroidCoord(point.lat, point.lng) ? "centroid" : "city";
+}
+
 function resolveCaseGeoInner(c: CaseGeoInput): ResolvedCaseGeo | null {
   const text = `${c.name} ${c.location} ${c.jurisdiction}`;
   let country = resolveCaseCountry(c);
@@ -130,22 +148,9 @@ function resolveCaseGeoInner(c: CaseGeoInput): ResolvedCaseGeo | null {
     if (inferred !== "OTHER") country = inferred;
   }
 
-  const genericStoredLocation =
-    /\(see wikipedia\)|\(country estimate\)|\(inferred\)/i.test(c.location) ||
-    c.tags?.includes("wikidata-import");
-
-  if (
-    !genericStoredLocation &&
-    typeof c.lat === "number" &&
-    typeof c.lng === "number" &&
-    !isInvalidMapCoord(c.lat, c.lng)
-  ) {
-    return { point: { lat: c.lat, lng: c.lng }, accuracy: "city" };
-  }
-
   const slugPoint = getCatalogCoords(c.slug);
   if (slugPoint && !isInvalidMapCoord(slugPoint.lat, slugPoint.lng)) {
-    return { point: slugPoint, accuracy: "city" };
+    return { point: slugPoint, accuracy: accuracyForPoint(slugPoint, false) };
   }
 
   const city = inferCityFromText(text);
@@ -155,12 +160,12 @@ function resolveCaseGeoInner(c: CaseGeoInput): ResolvedCaseGeo | null {
   if (hint) return { point: hint, accuracy: "city" };
 
   if (
-    !genericStoredLocation &&
     typeof c.lat === "number" &&
     typeof c.lng === "number" &&
     !isInvalidMapCoord(c.lat, c.lng)
   ) {
-    return { point: { lat: c.lat, lng: c.lng }, accuracy: "city" };
+    const point = { lat: c.lat, lng: c.lng };
+    return { point, accuracy: accuracyForPoint(point, false) };
   }
 
   if (country !== "OTHER") {
@@ -179,6 +184,12 @@ export function getCatalogCoords(slug: string): GeoPoint | undefined {
 
 export function resolveCaseCoordinates(c: CaseGeoInput): GeoPoint | null {
   return resolveCaseGeo(c)?.point ?? null;
+}
+
+export function resolveMonitorCountry(c: CaseGeoInput): CountryCode {
+  const resolved = resolveCaseCountry(c);
+  if (resolved !== "OTHER") return resolved;
+  return inferCountry(c.jurisdiction, `${c.name} ${c.location}`);
 }
 
 export type MonitorCasePin = {
@@ -220,7 +231,7 @@ export function toMonitorPin(
     slug: c.slug,
     name: c.name,
     subtitle: c.subtitle,
-    country: resolveCaseCountry(c),
+    country: resolveMonitorCountry(c),
     status: c.status,
     crimeCategories: c.crimeCategories,
     primaryCategory,
@@ -249,7 +260,7 @@ export function spreadPins(pins: MonitorCasePin[]): MonitorCasePin[] {
   return pins.map((p) => {
     if (p.coordAccuracy === "city") return p;
     const jitter = hashJitter(p.slug);
-    const scale = p.coordAccuracy === "centroid" ? 2.5 : 1.5;
+    const scale = p.coordAccuracy === "centroid" ? 0.45 : 0.3;
     return {
       ...p,
       lat: p.lat + jitter.lat * scale,
