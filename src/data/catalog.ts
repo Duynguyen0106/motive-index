@@ -18,7 +18,6 @@ import type {
   LegalOutcome,
 } from "@/lib/types";
 import { CASE_REFERENCE_OVERRIDES } from "@/data/caseReferenceCatalog";
-import { getCaseNarrative } from "@/data/narratives";
 import { worldEnrichments } from "@/data/worldCases";
 import { multilingualEnrichments } from "@/data/multilingualCases";
 import { augmentForensicAnalysis } from "@/lib/deepAnalysis";
@@ -959,7 +958,6 @@ export function applyEnrichment(
       contentLevel: base.contentLevel ?? "standard",
       documentIds: base.documentIds ?? [],
       references: base.references ?? [],
-      narrative: getCaseNarrative(base.slug),
       analysis: finalizeAnalysis(
         {
           ...base,
@@ -1011,7 +1009,6 @@ export function applyEnrichment(
     primarySourceLanguageLabel:
       e.primarySourceLanguageLabel ?? base.primarySourceLanguageLabel,
     translationNote: e.translationNote ?? base.translationNote,
-    narrative: getCaseNarrative(base.slug),
     analysis: finalizeAnalysis(
       {
         ...base,

@@ -5,6 +5,9 @@ export default defineConfig({
     name: "motive-index",
     entrypoint: "./worker/index.ts",
     compatibilityDate: "2026-12-20",
+    limits: {
+      cpuMs: 120_000,
+    },
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",

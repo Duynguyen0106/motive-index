@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { MonitorSkeleton } from "@/components/MonitorSkeleton";
 import { WorldMonitorClient } from "@/components/WorldMonitorClient";
-import { buildMonitorPayload } from "@/lib/monitor";
 
 export const metadata: Metadata = {
   title: "World crime monitor",
@@ -16,12 +15,15 @@ type Props = { searchParams: Promise<Record<string, string | string[] | undefine
 
 export default async function HomePage({ searchParams }: Props) {
   const raw = await searchParams;
-  const initial = await buildMonitorPayload(raw);
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(raw)) {
+    if (typeof value === "string") query.set(key, value);
+  }
 
   return (
     <div className="monitor-page">
       <Suspense fallback={<MonitorSkeleton />}>
-        <WorldMonitorClient initial={initial} />
+        <WorldMonitorClient query={query.toString()} />
       </Suspense>
     </div>
   );

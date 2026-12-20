@@ -115,17 +115,16 @@ export async function buildMonitorPayload(
   const worldNews = await buildWorldNewsPayload({
     limit: 24,
     country: filters.country ?? "",
+    live: false,
   });
 
   const newsPins = worldNews.items
     .map(newsItemToPin)
     .filter((p): p is MonitorNewsPin => Boolean(p));
 
+  // Client rebuilds the slug/id lookup from pins. Omitting the duplicate map
+  // keeps the Worker response smaller under the 128 MB isolate limit.
   const pinIndex: Record<string, { lat: number; lng: number; slug: string }> = {};
-  for (const p of rawPins) {
-    pinIndex[p.id] = { lat: p.lat, lng: p.lng, slug: p.slug };
-    pinIndex[p.slug] = { lat: p.lat, lng: p.lng, slug: p.slug };
-  }
 
   const updates = await getUpdatesAsync(updateLimit);
   const countryStats = buildCountryStats(cases, all);
@@ -179,6 +178,7 @@ export async function buildMonitorDelta(
   const worldNews = await buildWorldNewsPayload({
     limit: 24,
     country: filters.country ?? "",
+    live: false,
   });
   const newsPins = worldNews.items
     .map(newsItemToPin)
