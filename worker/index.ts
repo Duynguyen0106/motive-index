@@ -10,11 +10,21 @@ type WorkerEnv = {
   CRON_SECRET?: string;
 };
 
+/** Passed through to vinext. Declared locally so Next typecheck does not need generated Worker types. */
+type WorkerContext = {
+  waitUntil(promise: Promise<unknown>): void;
+};
+
+type ScheduledEvent = {
+  readonly scheduledTime: number;
+  readonly cron: string;
+};
+
 type FetchHandler = {
   fetch: (
     request: Request,
     env: WorkerEnv,
-    ctx: ExecutionContext,
+    ctx: WorkerContext,
   ) => Response | Promise<Response>;
 };
 
@@ -30,15 +40,15 @@ async function readyCatalog(): Promise<void> {
 }
 
 export default {
-  async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext) {
+  async fetch(request: Request, env: WorkerEnv, ctx: WorkerContext) {
     await readyCatalog();
     return app.fetch(request, env, ctx);
   },
 
   async scheduled(
-    _controller: ScheduledController,
+    _controller: ScheduledEvent,
     env: WorkerEnv,
-    ctx: ExecutionContext,
+    ctx: WorkerContext,
   ) {
     const headers = new Headers({ "content-type": "application/json" });
     if (env.CRON_SECRET) {
