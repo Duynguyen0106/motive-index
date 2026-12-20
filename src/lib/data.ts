@@ -303,9 +303,12 @@ export function searchCasesFrom(
   });
 }
 
-export function searchDocuments(filters: SearchFilters): CaseDocument[] {
+export function searchDocumentsFrom(
+  documents: CaseDocument[],
+  filters: SearchFilters,
+): CaseDocument[] {
   const q = filters.q?.trim().toLowerCase() ?? "";
-  return getAllDocuments().filter((d) => {
+  return documents.filter((d) => {
     if (filters.documentType && d.type !== filters.documentType) return false;
     if (!q) return true;
     const hay = [
@@ -320,6 +323,10 @@ export function searchDocuments(filters: SearchFilters): CaseDocument[] {
       .toLowerCase();
     return hay.includes(q);
   });
+}
+
+export function searchDocuments(filters: SearchFilters): CaseDocument[] {
+  return searchDocumentsFrom(getAllDocuments(), filters);
 }
 
 export function upsertCase(

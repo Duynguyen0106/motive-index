@@ -4,7 +4,8 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { GlossaryList, type GlossaryListItem } from "@/components/GlossaryList";
 import { PageHeader } from "@/components/PageHeader";
 import { QuickLinks } from "@/components/ui";
-import { getCaseBySlug, getCaseOfWeek, getGlossary, getTheories } from "@/lib/data";
+import { getGlossary, getTheories } from "@/lib/data";
+import { getCaseBySlugAsync, getCaseOfWeekAsync } from "@/lib/dataServer";
 import { FRAMEWORK_LABELS } from "@/lib/types";
 
 export const metadata: Metadata = {
@@ -12,20 +13,24 @@ export const metadata: Metadata = {
   description: "Glossary, theories, and case of the week for forensic psychology study.",
 };
 
-export default function ResourcesPage() {
+export default async function ResourcesPage() {
   const glossary = getGlossary();
   const theories = getTheories();
-  const cotw = getCaseOfWeek();
+  const cotw = await getCaseOfWeekAsync();
 
-  const glossaryItems: GlossaryListItem[] = glossary.map((g) => ({
-    id: g.id,
-    term: g.term,
-    definition: g.definition,
-    relatedCases: (g.relatedCaseSlugs ?? []).map((slug) => ({
-      slug,
-      name: getCaseBySlug(slug)?.name ?? slug,
+  const glossaryItems: GlossaryListItem[] = await Promise.all(
+    glossary.map(async (g) => ({
+      id: g.id,
+      term: g.term,
+      definition: g.definition,
+      relatedCases: await Promise.all(
+        (g.relatedCaseSlugs ?? []).map(async (slug) => ({
+          slug,
+          name: (await getCaseBySlugAsync(slug))?.name ?? slug,
+        })),
+      ),
     })),
-  }));
+  );
 
   return (
     <div className="site-shell page-intro py-10 md:py-14">

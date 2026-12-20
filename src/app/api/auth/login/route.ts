@@ -57,11 +57,25 @@ export async function POST(req: Request) {
   }
 
   const local = getLocalAdminCredentials();
+  if (!local) {
+    return NextResponse.json(
+      { error: "Local admin login is not configured" },
+      { status: 503 },
+    );
+  }
   if (email !== local.email || password !== local.password) {
     return NextResponse.json({ error: "Invalid email or password" }, { status: 401 });
   }
 
-  const token = await createLocalSessionToken(email);
+  let token: string;
+  try {
+    token = await createLocalSessionToken(email);
+  } catch {
+    return NextResponse.json(
+      { error: "Local admin login is not configured" },
+      { status: 503 },
+    );
+  }
   const res = NextResponse.json({ ok: true, provider: "local", email });
   res.cookies.set(AUTH_COOKIE, token, {
     httpOnly: true,

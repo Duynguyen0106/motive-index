@@ -1,5 +1,5 @@
 import { WORLD_NEWS_SEED } from "@/data/worldNewsSeed";
-import { getAllCases } from "@/lib/data";
+import { getAllCasesAsync } from "@/lib/dataServer";
 import { matchCaseSlugFromText } from "@/lib/newsCaseMatcher";
 import type { CountryCode } from "@/lib/types";
 import {
@@ -27,8 +27,8 @@ function dedupeNews(items: WorldNewsItem[]): WorldNewsItem[] {
   return out.sort((a, b) => +new Date(b.createdAt) - +new Date(a.createdAt));
 }
 
-function linkNewsToDossiers(items: WorldNewsItem[]): WorldNewsItem[] {
-  const catalog = getAllCases();
+async function linkNewsToDossiers(items: WorldNewsItem[]): Promise<WorldNewsItem[]> {
+  const catalog = await getAllCasesAsync();
   return items.map((item) => ({
     ...item,
     caseSlug:
@@ -52,7 +52,7 @@ export async function buildWorldNewsPayload(
     }
   }
 
-  const merged = linkNewsToDossiers(dedupeNews([...live, ...WORLD_NEWS_SEED]));
+  const merged = await linkNewsToDossiers(dedupeNews([...live, ...WORLD_NEWS_SEED]));
   const filtered = filterWorldNewsByCountry(merged, options?.country ?? "");
 
   return {

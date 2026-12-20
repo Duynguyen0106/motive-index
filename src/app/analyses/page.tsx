@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, QuickLinks } from "@/components/ui";
-import { getAnalyses } from "@/lib/data";
+import { getAnalysesAsync } from "@/lib/dataServer";
 import { formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = {
@@ -11,8 +11,8 @@ export const metadata: Metadata = {
   description: "Expert and student psychological commentaries across the archive.",
 };
 
-export default function AnalysesPage() {
-  const items = getAnalyses();
+export default async function AnalysesPage() {
+  const items = await getAnalysesAsync();
 
   return (
     <div className="site-shell py-10 md:py-14 pb-16">

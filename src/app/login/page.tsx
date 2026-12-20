@@ -8,8 +8,8 @@ import { adminFetchInit, readJsonResponse } from "@/lib/clientFetch";
 function LoginForm() {
   const params = useSearchParams();
   const next = params.get("next") || "/admin/moderation";
-  const [email, setEmail] = useState("admin@motiveindex.local");
-  const [password, setPassword] = useState("motive-admin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 

@@ -5,7 +5,7 @@ import { LivePageSync } from "@/components/LivePageSync";
 import { PageHeader } from "@/components/PageHeader";
 import { QuickLinks } from "@/components/ui";
 import { COUNTRY_LABELS, listCountryOptions } from "@/lib/country";
-import { getPublicCases, getUpdates, getUpdatesTotal } from "@/lib/data";
+import { getPublicCasesAsync, getUpdatesAsync, getUpdatesTotalAsync } from "@/lib/dataServer";
 import { buildWorldNewsPayload } from "@/lib/worldNewsService";
 import { WORLD_NEWS_DISPLAY_LIMIT, WORLD_NEWS_FEED_COUNT } from "@/lib/worldNews";
 import { parseNewsFilter } from "@/lib/newsFeedUtils";
@@ -26,7 +26,7 @@ export default async function LivePage({ searchParams }: Props) {
   const newsFilter = parseNewsFilter(
     typeof raw.newsFilter === "string" ? raw.newsFilter : null,
   );
-  const countryOptions = listCountryOptions(getPublicCases());
+  const countryOptions = listCountryOptions(await getPublicCasesAsync());
   const country =
     countryParam && countryOptions.includes(countryParam as CountryCode)
       ? (countryParam as CountryCode)
@@ -34,8 +34,8 @@ export default async function LivePage({ searchParams }: Props) {
 
   const [initialNews, archiveUpdates, updatesTotal] = await Promise.all([
     buildWorldNewsPayload({ limit: WORLD_NEWS_DISPLAY_LIMIT, country }),
-    Promise.resolve(getUpdates(30)),
-    Promise.resolve(getUpdatesTotal()),
+    getUpdatesAsync(30),
+    getUpdatesTotalAsync(),
   ]);
 
   return (

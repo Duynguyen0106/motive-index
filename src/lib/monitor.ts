@@ -1,6 +1,5 @@
-import { filterPublicCases } from "@/lib/casePublishState";
 import { searchCasesFrom } from "@/lib/data";
-import { getAllCasesAsync, getUpdatesAsync } from "@/lib/dataServer";
+import { getPublicCasesAsync, getUpdatesAsync } from "@/lib/dataServer";
 import { toMonitorCaseSummary, getProvenanceTier } from "@/lib/caseSummaries";
 import { getPrimaryCaseImage } from "@/lib/caseImages";
 import { COUNTRY_LABELS, listCountryOptions, resolveCaseCountry } from "@/lib/country";
@@ -83,7 +82,7 @@ export async function buildMonitorPayload(
   updateLimit = 24,
 ): Promise<MonitorPayload> {
   const filters = parseSearchParams(params);
-  const all = filterPublicCases(await getAllCasesAsync());
+  const all = await getPublicCasesAsync();
   const cases = searchCasesFrom(all, filters);
   const rawPins = cases
     .map((c) => {
@@ -171,7 +170,7 @@ export async function buildMonitorDelta(
   updateLimit = 24,
 ): Promise<MonitorDeltaPayload> {
   const filters = parseSearchParams(params);
-  const all = filterPublicCases(await getAllCasesAsync());
+  const all = await getPublicCasesAsync();
   const cases = searchCasesFrom(all, filters);
   const updates = await getUpdatesAsync(updateLimit);
   const countryStats = buildCountryStats(cases, all);

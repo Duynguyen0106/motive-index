@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { LogoutButton } from "@/components/LogoutButton";
 import { UploadForm } from "@/components/UploadForm";
-import { getAdminSession } from "@/lib/auth";
-import { getAllCases } from "@/lib/data";
+import { requireAdminSession } from "@/lib/auth";
+import { getAllCasesAsync } from "@/lib/dataServer";
 
 export const dynamic = "force-dynamic";
 
@@ -12,8 +12,8 @@ export const metadata = {
 };
 
 export default async function AdminUploadPage() {
-  const session = await getAdminSession();
-  const cases = getAllCases().map((c) => ({ id: c.id, slug: c.slug, name: c.name }));
+  const session = await requireAdminSession("/admin/upload");
+  const cases = (await getAllCasesAsync()).map((c) => ({ id: c.id, slug: c.slug, name: c.name }));
 
   return (
     <div className="site-shell py-12">
@@ -24,7 +24,7 @@ export default async function AdminUploadPage() {
           </p>
           <h1 className="display mt-2 text-4xl">Upload document</h1>
           <p className="mt-2 max-w-2xl text-sm text-[var(--ink-soft)]">
-            Signed in as {session?.email ?? "admin"}. Uploads go to Supabase
+            Signed in as {session.email}. Uploads go to Supabase
             Storage + <code>documents</code> table when configured; otherwise
             local <code>.data/uploads</code> with a documents row in the MVP store.
           </p>

@@ -4,7 +4,7 @@ import { Breadcrumbs } from "@/components/Breadcrumbs";
 import { ContributeForm } from "@/components/ContributeForm";
 import { PageHeader } from "@/components/PageHeader";
 import { EmptyState, QuickLinks } from "@/components/ui";
-import { getContributions } from "@/lib/data";
+import { getContributionsAsync } from "@/lib/dataServer";
 import { formatDate } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -14,8 +14,8 @@ export const metadata: Metadata = {
   description: "Submit cases, analyses, or documents for moderation and peer review.",
 };
 
-export default function ContributePage() {
-  const queue = getContributions();
+export default async function ContributePage() {
+  const queue = await getContributionsAsync();
 
   return (
     <div className="site-shell py-10 md:py-14 pb-16">

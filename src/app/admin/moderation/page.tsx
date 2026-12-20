@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LogoutButton } from "@/components/LogoutButton";
 import { ModerationQueue } from "@/components/ModerationQueue";
 import { RunLiveUpdateButton } from "@/components/RunLiveUpdateButton";
-import { getAdminSession } from "@/lib/auth";
+import { requireAdminSession } from "@/lib/auth";
 import { getModerationQueue } from "@/lib/data";
 import { getRecentJobs } from "@/lib/pipeline/ingestWorker";
 
@@ -14,7 +14,7 @@ export const metadata = {
 };
 
 export default async function AdminModerationPage() {
-  const session = await getAdminSession();
+  const session = await requireAdminSession("/admin/moderation");
   const queue = getModerationQueue();
   const jobs = getRecentJobs(5);
 
@@ -27,7 +27,7 @@ export default async function AdminModerationPage() {
           </p>
           <h1 className="display mt-2 text-4xl">Moderation & live updates</h1>
           <p className="mt-2 text-sm text-[var(--ink-soft)]">
-            Signed in as {session?.email ?? "admin"}. Drafts stay unpublished
+            Signed in as {session.email}. Drafts stay unpublished
             until approved.
           </p>
         </div>

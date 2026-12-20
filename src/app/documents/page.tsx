@@ -8,7 +8,8 @@ import { ContentWarning } from "@/components/ContentWarning";
 import { EmptyState } from "@/components/ui";
 import { PageHeader } from "@/components/PageHeader";
 import { QuickLinks, StatBar } from "@/components/ui";
-import { getAllDocuments, searchDocuments } from "@/lib/data";
+import { searchDocumentsFrom } from "@/lib/data";
+import { getAllDocumentsAsync } from "@/lib/dataServer";
 import {
   DEFAULT_DOC_PAGE_SIZE,
   documentsUrlFromParams,
@@ -36,11 +37,11 @@ export default async function DocumentsPage({ searchParams }: Props) {
     Math.max(10, Number(raw.pageSize) || DEFAULT_DOC_PAGE_SIZE),
   );
 
-  const allDocs = getAllDocuments();
+  const allDocs = await getAllDocumentsAsync();
   const types = new Set(allDocs.map((d) => d.type)).size;
   const publicDomain = allDocs.filter((d) => d.publicDomain).length;
 
-  const filtered = searchDocuments({
+  const filtered = searchDocumentsFrom(allDocs, {
     q,
     documentType: typeParam as DocumentType,
     crimeCategory: "",

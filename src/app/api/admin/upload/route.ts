@@ -3,7 +3,8 @@ import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { getAdminSession } from "@/lib/auth";
-import { getAllCases, upsertDocument } from "@/lib/data";
+import { upsertDocument } from "@/lib/data";
+import { getAllCasesAsync } from "@/lib/dataServer";
 import { syncAfterDocumentWrite } from "@/lib/dbSync";
 import { isSupabaseConfigured } from "@/lib/supabaseClient";
 import { getSupabaseServerClient } from "@/lib/supabaseServer";
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Missing required fields" }, { status: 400 });
   }
 
-  const crimeCase = getAllCases().find((c) => c.id === caseId);
+  const crimeCase = (await getAllCasesAsync()).find((c) => c.id === caseId);
   if (!crimeCase) {
     return NextResponse.json({ error: "Case not found" }, { status: 404 });
   }
