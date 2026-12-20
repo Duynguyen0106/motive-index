@@ -43,8 +43,9 @@ function applyCatalog(
   refs: Record<string, CaseReference[]>,
   bulk: WorldCaseDef[] = [],
 ): void {
-  hydrateWorldCatalog(imported, bulk);
+  // References must land before world enrichments call buildCaseReferences().
   hydrateReferenceOverrides(refs);
+  hydrateWorldCatalog(imported, bulk);
   rebuildCaseEnrichments();
   g.__motiveCatalogReady = true;
 }

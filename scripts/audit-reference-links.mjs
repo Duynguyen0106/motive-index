@@ -12,6 +12,8 @@ const TIMEOUT_MS = 15000;
 const CONCURRENCY = 4;
 
 async function loadData() {
+  const { bootCatalogForNode } = await import(join(root, "src/data/ensureCatalog.ts"));
+  bootCatalogForNode();
   const { CASE_REFERENCE_OVERRIDES } = await import(
     join(root, "src/data/caseReferenceCatalog.ts")
   );

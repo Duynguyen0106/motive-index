@@ -14,6 +14,8 @@ async function useFreshSeed() {
 }
 
 async function main() {
+  const { bootCatalogForNode } = await import(join(root, "src/data/ensureCatalog.ts"));
+  bootCatalogForNode();
   await useFreshSeed();
   const { getAllCases } = await import(join(root, "src/lib/data.ts"));
   const { isCompositeCase } = await import(join(root, "src/lib/caseSummaries.ts"));

@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 async function main() {
+  const { bootCatalogForNode } = await import(join(root, "src/data/ensureCatalog.ts"));
+  bootCatalogForNode();
   const { CASE_REFERENCE_OVERRIDES } = await import(
     join(root, "src/data/caseReferenceCatalog.ts")
   );
