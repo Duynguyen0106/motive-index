@@ -154,6 +154,10 @@ export const MAP_TILE_URL =
 export const MAP_TILE_ATTRIBUTION =
   '&copy; <a href="https://www.esri.com/">Esri</a> &mdash; DeLorme, NAVTEQ';
 
+/** Place-name overlay for the dark canvas basemap. */
+export const MAP_LABEL_TILE_URL =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}";
+
 export const DEFAULT_MAP_CENTER: [number, number] = [20, 0];
 export const DEFAULT_MAP_ZOOM = 2;
 export const MIN_MAP_ZOOM = 2;

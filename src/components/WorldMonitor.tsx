@@ -82,6 +82,37 @@ function caseIdFromSlug(cases: MonitorCaseSummary[], slug: string): string {
   return cases.find((c) => c.slug === slug || c.id === slug)?.id ?? "";
 }
 
+function casesFromMonitorPayload(payload: MonitorPayload): MonitorCaseSummary[] {
+  const plotted = payload.pins.map((pin) => ({
+    id: pin.id,
+    slug: pin.slug,
+    name: pin.name,
+    subtitle: pin.subtitle,
+    yearStart: pin.yearStart,
+    yearEnd: pin.yearEnd,
+    status: pin.status,
+    country: pin.country,
+    crimeCategories: pin.crimeCategories,
+    tags: pin.tags,
+  }));
+  const plottedIds = new Set(plotted.map((c) => c.id));
+  const unplotted = payload.unplottedCases
+    .filter((c) => !plottedIds.has(c.id))
+    .map((c) => ({
+      id: c.id,
+      slug: c.slug,
+      name: c.name,
+      subtitle: c.subtitle,
+      yearStart: c.yearStart,
+      yearEnd: c.yearEnd,
+      status: c.status,
+      country: c.country,
+      crimeCategories: c.crimeCategories,
+      tags: c.tags,
+    }));
+  return [...plotted, ...unplotted];
+}
+
 const MONITOR_CASES_PAGE_SIZE = DEFAULT_ARCHIVE_PAGE_SIZE;
 
 export function WorldMonitor({ initial }: Props) {
@@ -92,7 +123,7 @@ export function WorldMonitor({ initial }: Props) {
   const [data, setData] = useState(initial);
   const [selectedCaseId, setSelectedCaseId] = useState(() => {
     const slug = searchParams.get("case") ?? "";
-    return caseIdFromSlug(initial.cases, slug);
+    return caseIdFromSlug(casesFromMonitorPayload(initial), slug);
   });
   const [liveStatus, setLiveStatus] = useState<"live" | "syncing" | "stale">("live");
   const [sidebarTab, setSidebarTab] = useState<SidebarTab>(() =>
@@ -131,8 +162,9 @@ export function WorldMonitor({ initial }: Props) {
 
   const filters = data.filters;
   const countryOptions = data.countryOptions;
+  const cases = useMemo(() => casesFromMonitorPayload(data), [data]);
   const selectedPin = data.pins.find((p) => p.id === selectedCaseId);
-  const selectedCase = data.cases.find((c) => c.id === selectedCaseId);
+  const selectedCase = cases.find((c) => c.id === selectedCaseId);
   const comparePin = compareCaseId ? data.pins.find((p) => p.id === compareCaseId) : undefined;
   const visiblePins = useMemo(
     () => filterVisiblePins(data.pins, mapView),
@@ -157,9 +189,9 @@ export function WorldMonitor({ initial }: Props) {
   const displayCases = useMemo(
     () =>
       casesMapVisibleOnly
-        ? data.cases.filter((c) => visibleCaseIds.has(c.id))
-        : data.cases,
-    [casesMapVisibleOnly, data.cases, visibleCaseIds],
+        ? cases.filter((c) => visibleCaseIds.has(c.id))
+        : cases,
+    [casesMapVisibleOnly, cases, visibleCaseIds],
   );
   const paginatedCases = useMemo(
     () => paginateCases(displayCases, casesPage, MONITOR_CASES_PAGE_SIZE),
@@ -174,12 +206,12 @@ export function WorldMonitor({ initial }: Props) {
     [data.pins],
   );
   const slugToName = useMemo(
-    () => Object.fromEntries(data.cases.map((c) => [c.slug, c.name])),
-    [data.cases],
+    () => Object.fromEntries(cases.map((c) => [c.slug, c.name])),
+    [cases],
   );
   const unsolvedCount = useMemo(
-    () => data.cases.filter((c) => c.status === "unsolved").length,
-    [data.cases],
+    () => cases.filter((c) => c.status === "unsolved").length,
+    [cases],
   );
   const unplottedCount = data.unplottedCases.length;
   const topCountries = data.countryStats.slice(0, 5);
@@ -218,47 +250,47 @@ export function WorldMonitor({ initial }: Props) {
       setMapView(next);
       if (opts?.syncUrl === false) return;
       const slug = selectedCaseId
-        ? data.cases.find((c) => c.id === selectedCaseId)?.slug
+        ? cases.find((c) => c.id === selectedCaseId)?.slug
         : undefined;
       syncUrl(filters, next, { caseSlug: slug, tab: sidebarTab });
     },
-    [mapView, filters, selectedCaseId, sidebarTab, data.cases, syncUrl, isPlayingTimeline],
+    [mapView, filters, selectedCaseId, sidebarTab, cases, syncUrl, isPlayingTimeline],
   );
 
   const applyFilters = useCallback(
     (next: Partial<SearchFilters>, caseId?: string) => {
       const merged = { ...filters, ...next };
       const slug = caseId
-        ? data.cases.find((c) => c.id === caseId)?.slug ?? caseId
+        ? cases.find((c) => c.id === caseId)?.slug ?? caseId
         : selectedCaseId
-          ? data.cases.find((c) => c.id === selectedCaseId)?.slug
+          ? cases.find((c) => c.id === selectedCaseId)?.slug
           : undefined;
       setCasesPage(1);
       syncUrl(merged, mapView, { caseSlug: slug, tab: sidebarTab, casesPage: 1 });
     },
-    [filters, mapView, selectedCaseId, sidebarTab, data.cases, syncUrl],
+    [filters, mapView, selectedCaseId, sidebarTab, cases, syncUrl],
   );
 
   const goToCasesPage = useCallback(
     (page: number) => {
       const slug = selectedCaseId
-        ? data.cases.find((c) => c.id === selectedCaseId)?.slug
+        ? cases.find((c) => c.id === selectedCaseId)?.slug
         : undefined;
       setCasesPage(page);
       syncUrl(filters, mapView, { caseSlug: slug, tab: sidebarTab, casesPage: page });
     },
-    [selectedCaseId, data.cases, filters, mapView, sidebarTab, syncUrl],
+    [selectedCaseId, cases, filters, mapView, sidebarTab, syncUrl],
   );
 
   const handleNewsFilterChange = useCallback(
     (next: NewsFeedFilter) => {
       setNewsFilter(next);
       const slug = selectedCaseId
-        ? data.cases.find((c) => c.id === selectedCaseId)?.slug
+        ? cases.find((c) => c.id === selectedCaseId)?.slug
         : undefined;
       syncUrl(filters, mapView, { caseSlug: slug, tab: sidebarTab, newsFilter: next });
     },
-    [selectedCaseId, data.cases, filters, mapView, sidebarTab, syncUrl],
+    [selectedCaseId, cases, filters, mapView, sidebarTab, syncUrl],
   );
 
   const syncMonitorUrl = useCallback(
@@ -266,14 +298,14 @@ export function WorldMonitor({ initial }: Props) {
       const slug = opts?.clearCase
         ? undefined
         : opts?.caseId
-          ? data.cases.find((c) => c.id === opts.caseId)?.slug
+          ? cases.find((c) => c.id === opts.caseId)?.slug
           : selectedCaseId
-            ? data.cases.find((c) => c.id === selectedCaseId)?.slug
+            ? cases.find((c) => c.id === selectedCaseId)?.slug
             : undefined;
       const tab = opts?.tab ?? sidebarTab;
       syncUrl(filters, mapView, { caseSlug: slug, tab });
     },
-    [data.cases, filters, mapView, selectedCaseId, sidebarTab, syncUrl],
+    [cases, filters, mapView, selectedCaseId, sidebarTab, syncUrl],
   );
 
   const selectTab = useCallback(
@@ -308,7 +340,7 @@ export function WorldMonitor({ initial }: Props) {
         if (isMobileLayout) setSidebarOpen(true);
       }
       if (opts?.syncUrl !== false && id) {
-        const slug = data.cases.find((c) => c.id === id)?.slug;
+        const slug = cases.find((c) => c.id === id)?.slug;
         if (slug) {
           syncUrl(filters, mapView, { caseSlug: slug, tab: nextTab });
         }
@@ -317,7 +349,7 @@ export function WorldMonitor({ initial }: Props) {
         syncUrl(filters, mapView, { tab: sidebarTab });
       }
     },
-    [compareMode, selectedCaseId, sidebarTab, isMobileLayout, data.cases, filters, mapView, syncUrl],
+    [compareMode, selectedCaseId, sidebarTab, isMobileLayout, cases, filters, mapView, syncUrl],
   );
 
   const clearFilter = useCallback(
@@ -334,7 +366,7 @@ export function WorldMonitor({ initial }: Props) {
     setMapView(parseMapViewFromSearchParams(searchParams, initial.filters.period ?? ""));
     const slug = searchParams.get("case") ?? "";
     if (slug) {
-      const id = caseIdFromSlug(initial.cases, slug);
+      const id = caseIdFromSlug(casesFromMonitorPayload(initial), slug);
       if (id) setSelectedCaseId(id);
     }
     setSidebarTab(parseSidebarTab(searchParams.get("tab")));
@@ -343,7 +375,7 @@ export function WorldMonitor({ initial }: Props) {
     const pageNum = pageRaw ? parseInt(pageRaw, 10) : 1;
     const totalPages = Math.max(
       1,
-      Math.ceil(initial.cases.length / MONITOR_CASES_PAGE_SIZE),
+      Math.ceil(casesFromMonitorPayload(initial).length / MONITOR_CASES_PAGE_SIZE),
     );
     const safePage = Math.min(
       Math.max(1, Number.isFinite(pageNum) && pageNum > 0 ? pageNum : 1),
@@ -443,13 +475,13 @@ export function WorldMonitor({ initial }: Props) {
 
   const cycleCase = useCallback(
     (dir: 1 | -1) => {
-      const list = data.cases.filter((c) => data.pins.some((p) => p.id === c.id));
+      const list = cases.filter((c) => data.pins.some((p) => p.id === c.id));
       if (!list.length) return;
       const idx = list.findIndex((c) => c.id === selectedCaseId);
       const next = list[(idx + dir + list.length) % list.length];
       selectCase(next.id, { switchTab: true, syncUrl: true });
     },
-    [data.cases, data.pins, selectedCaseId, selectCase],
+    [cases, data.pins, selectedCaseId, selectCase],
   );
 
   useEffect(() => {
@@ -572,8 +604,8 @@ export function WorldMonitor({ initial }: Props) {
   const sidebarTabLabels: Record<SidebarTab, string> = {
     overview: "Overview",
     cases: mapFiltersActive
-      ? `Cases (${visiblePins.length}/${data.cases.length})`
-      : `Cases (${data.cases.length})`,
+      ? `Cases (${visiblePins.length}/${cases.length})`
+      : `Cases (${cases.length})`,
     news: `News (${data.worldNews.items.length})`,
     signals: "Signals",
   };
@@ -591,7 +623,7 @@ export function WorldMonitor({ initial }: Props) {
         worldNewsItems={data.worldNews.items}
         onOpenNews={() => selectTab("news")}
         onSelectCase={(slug) => {
-          const id = caseIdFromSlug(data.cases, slug);
+          const id = caseIdFromSlug(cases, slug);
           if (id) selectCase(id, { switchTab: true, syncUrl: true });
         }}
       />
@@ -728,9 +760,9 @@ export function WorldMonitor({ initial }: Props) {
               <button
                 type="button"
                 className="text-[var(--accent)] hover:underline"
-                onClick={() => updateMapView({ showGhostPins: true })}
+                onClick={() => setSidebarTab("cases")}
               >
-                Show estimates
+                Review in Cases
               </button>
             </p>
           </div>
@@ -742,13 +774,23 @@ export function WorldMonitor({ initial }: Props) {
                 ? `: ${data.unplottedCases.map((c) => c.name).join(", ")}`
                 : ""}
               .{" "}
-              <button
-                type="button"
-                className="text-[var(--accent)] hover:underline"
-                onClick={() => updateMapView({ showGhostPins: true })}
-              >
-                Show country estimates on map
-              </button>
+              {data.ghostPins.length ? (
+                <button
+                  type="button"
+                  className="text-[var(--accent)] hover:underline"
+                  onClick={() => updateMapView({ showGhostPins: true })}
+                >
+                  Show country estimates on map
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="text-[var(--accent)] hover:underline"
+                  onClick={() => setSidebarTab("cases")}
+                >
+                  Review them in Cases
+                </button>
+              )}
               {" · "}
               <Link href="/search" className="text-[var(--accent)] hover:underline">
                 Search full archive
@@ -871,7 +913,7 @@ export function WorldMonitor({ initial }: Props) {
             isFullscreen={isFullscreen}
             isDrawingBbox={isDrawingBbox}
             compareMode={compareMode}
-            compareCaseName={comparePin ? data.cases.find((c) => c.id === compareCaseId)?.name : undefined}
+            compareCaseName={comparePin ? cases.find((c) => c.id === compareCaseId)?.name : undefined}
             shareCopied={shareCopied}
             onExplore={exploreRandom}
             onFullscreen={() => setIsFullscreen((v) => !v)}
@@ -1353,12 +1395,12 @@ export function WorldMonitor({ initial }: Props) {
                   <li className="list-none py-2">
                     <EmptyState
                       title={
-                        casesMapVisibleOnly && data.cases.length
+                        casesMapVisibleOnly && cases.length
                           ? "No map-visible cases"
                           : "No cases match"
                       }
                       description={
-                        casesMapVisibleOnly && data.cases.length
+                        casesMapVisibleOnly && cases.length
                           ? "Toggle off “Map visible only” or adjust filters in Overview."
                           : "Adjust filters in the Overview tab or clear active chips."
                       }
@@ -1443,11 +1485,11 @@ export function WorldMonitor({ initial }: Props) {
                 onFilterChange={handleNewsFilterChange}
                 onShowNewsLayer={() => updateMapView({ contentLayer: "both" })}
                 onPlotOnMap={(slug) => {
-                  const id = caseIdFromSlug(data.cases, slug);
+                  const id = caseIdFromSlug(cases, slug);
                   if (id) selectCase(id, { switchTab: false, syncUrl: true });
                 }}
                 onSelectCase={(slug) => {
-                  const id = caseIdFromSlug(data.cases, slug);
+                  const id = caseIdFromSlug(cases, slug);
                   if (id) selectCase(id, { switchTab: true });
                   else window.open(`/cases/${slug}`, "_blank");
                 }}
@@ -1468,7 +1510,7 @@ export function WorldMonitor({ initial }: Props) {
                 alerts={data.signals.alerts}
                 behaviorHighlights={data.signals.behaviorHighlights}
                 onSelectCase={(slug) => {
-                  const id = caseIdFromSlug(data.cases, slug);
+                  const id = caseIdFromSlug(cases, slug);
                   if (id) selectCase(id, { switchTab: true, syncUrl: true });
                   else window.open(`/cases/${slug}`, "_blank");
                 }}
@@ -1496,7 +1538,7 @@ export function WorldMonitor({ initial }: Props) {
             >
               <span>{sidebarTabShortLabels[id]}</span>
               {id === "cases" ? (
-                <span className="monitor-bottom-tab-count">{data.cases.length}</span>
+                <span className="monitor-bottom-tab-count">{cases.length}</span>
               ) : null}
               {id === "signals" ? (
                 <span className="monitor-bottom-tab-count">{data.signals.stats.total}</span>
