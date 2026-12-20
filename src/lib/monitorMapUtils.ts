@@ -1,4 +1,5 @@
 import { COUNTRY_CENTROIDS, type MonitorCasePin } from "@/lib/geo";
+import { inferCityFromText } from "@/lib/cityCoords";
 import { COUNTRY_ISO3 } from "@/lib/mapConstants";
 import type { MonitorGhostPin, MonitorNewsPin } from "@/lib/monitorMapTypes";
 import { TIMELINE_YEAR_MAX, TIMELINE_YEAR_MIN } from "@/lib/monitorMapTypes";
@@ -20,13 +21,16 @@ export function newsItemToPin(item: WorldNewsItem): MonitorNewsPin | null {
   if (!country || country === "OTHER") return null;
   const centroid = COUNTRY_CENTROIDS[country];
   if (!centroid) return null;
+  const city = inferCityFromText(item.headline, country);
+  const anchor = city?.point ?? centroid;
   const jitter = hashJitter(item.id);
+  const scale = city ? 0.12 : 0.35;
   return {
     id: item.id,
     headline: item.headline,
     summary: item.summary,
-    lat: centroid.lat + jitter.lat,
-    lng: centroid.lng + jitter.lng,
+    lat: anchor.lat + jitter.lat * scale,
+    lng: anchor.lng + jitter.lng * scale,
     country,
     region: item.region ?? country,
     caseSlug: item.caseSlug,
@@ -38,8 +42,8 @@ export function newsItemToPin(item: WorldNewsItem): MonitorNewsPin | null {
 function hashJitter(seed: string): { lat: number; lng: number } {
   let h = 0;
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) | 0;
-  const a = ((h & 0xffff) / 0xffff - 0.5) * 2.5;
-  const b = (((h >> 16) & 0xffff) / 0xffff - 0.5) * 2.5;
+  const a = ((h & 0xffff) / 0xffff - 0.5) * 2;
+  const b = (((h >> 16) & 0xffff) / 0xffff - 0.5) * 2;
   return { lat: a, lng: b };
 }
 

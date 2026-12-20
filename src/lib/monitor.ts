@@ -3,7 +3,7 @@ import { getPublicCasesAsync, getUpdatesAsync } from "@/lib/dataServer";
 import { toMonitorCaseSummary, getProvenanceTier } from "@/lib/caseSummaries";
 import { getPrimaryCaseImage } from "@/lib/caseImages";
 import { COUNTRY_LABELS, listCountryOptions, resolveCaseCountry } from "@/lib/country";
-import { resolveMonitorCountry, spreadPins, toMonitorPin } from "@/lib/geo";
+import { resolveMonitorCountry, resolveMonitorYear, spreadPins, toMonitorPin } from "@/lib/geo";
 import { ghostPinFromCase, newsItemToPin } from "@/lib/monitorMapUtils";
 import type { MonitorGhostPin, MonitorNewsPin } from "@/lib/monitorMapTypes";
 import { parseSearchParams } from "@/lib/search";
@@ -53,6 +53,15 @@ export type MonitorPayload = {
   signals: MonitorSignalsPayload;
 };
 
+function casesForMonitor(
+  all: CrimeCase[],
+  filters: SearchFilters,
+): CrimeCase[] {
+  const cases = searchCasesFrom(all, { ...filters, country: "" });
+  if (!filters.country) return cases;
+  return cases.filter((c) => resolveMonitorCountry(c) === filters.country);
+}
+
 function buildCountryStats(cases: CrimeCase[], allCases: CrimeCase[]): CountryMonitorStat[] {
   const byCountry = new Map<CountryCode, CountryMonitorStat>();
 
@@ -87,7 +96,7 @@ export async function buildMonitorPayload(
 ): Promise<MonitorPayload> {
   const filters = parseSearchParams(params);
   const all = await getPublicCasesAsync();
-  const cases = searchCasesFrom(all, filters);
+  const cases = casesForMonitor(all, filters);
   const rawPins = cases
     .map((c) => {
       const img = getPrimaryCaseImage(c.slug);
@@ -107,7 +116,7 @@ export async function buildMonitorPayload(
         slug: c.slug,
         name: c.name,
         subtitle: c.subtitle,
-        yearStart: c.yearStart,
+        yearStart: resolveMonitorYear(c.name, c.yearStart),
         yearEnd: c.yearEnd,
         status: c.status,
         country,
@@ -180,7 +189,7 @@ export async function buildMonitorDelta(
 ): Promise<MonitorDeltaPayload> {
   const filters = parseSearchParams(params);
   const all = await getPublicCasesAsync();
-  const cases = searchCasesFrom(all, filters);
+  const cases = casesForMonitor(all, filters);
   const updates = await getUpdatesAsync(updateLimit);
   const countryStats = buildCountryStats(cases, all);
   const worldNews = await buildWorldNewsPayload({

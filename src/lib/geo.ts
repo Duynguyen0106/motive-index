@@ -1,6 +1,6 @@
 import type { CrimeCase, CountryCode, CrimeCategory } from "@/lib/types";
 import type { CaseProvenanceTier } from "@/lib/validation/caseProvenance";
-import { inferCountry, resolveCaseCountry } from "@/lib/country";
+import { COUNTRY_LABELS, inferCountry, resolveCaseCountry } from "@/lib/country";
 
 const US_STATE_NAME =
   /\b(alabama|alaska|arizona|arkansas|california|colorado|connecticut|delaware|florida|georgia|hawaii|idaho|illinois|indiana|iowa|kansas|kentucky|louisiana|maine|maryland|massachusetts|michigan|minnesota|mississippi|missouri|montana|nebraska|nevada|new hampshire|new jersey|new mexico|new york|north carolina|north dakota|ohio|oklahoma|oregon|pennsylvania|rhode island|south carolina|south dakota|tennessee|texas|utah|vermont|virginia|washington|west virginia|wisconsin|wyoming)\b/;
@@ -219,7 +219,66 @@ export function resolveCaseCoordinates(c: CaseGeoInput): GeoPoint | null {
 export function resolveMonitorCountry(c: CaseGeoInput): CountryCode {
   const resolved = resolveCaseCountry(c);
   if (resolved !== "OTHER") return resolved;
-  return inferCountry(c.jurisdiction, `${c.name} ${c.location}`);
+  const inferred = inferCountry(c.jurisdiction, `${c.name} ${c.location}`);
+  if (inferred !== "OTHER") return inferred;
+  const city = inferCityFromText(`${c.name} ${c.location} ${c.jurisdiction}`, "OTHER");
+  if (city?.country && city.country in COUNTRY_LABELS) return city.country as CountryCode;
+  const geo = resolveCaseGeo(c);
+  if (geo) {
+    const fromCoord = countryFromCoord(geo.point.lat, geo.point.lng);
+    if (fromCoord) return fromCoord;
+  }
+  return "OTHER";
+}
+
+/** Loose boxes used only when a pin has coordinates but no catalog country. */
+const COUNTRY_BOXES: Partial<Record<CountryCode, [number, number, number, number][]>> = {
+  US: [[24, 50, -125, -66], [51, 72, -170, -129], [18, 23, -161, -154]],
+  CA: [[49, 72, -141, -52], [42, 49, -95, -52]],
+  GB: [[49.8, 60.9, -8.7, 1.9]],
+  IE: [[51.3, 55.5, -10.7, -5.9]],
+  FR: [[42.2, 51.2, -5.2, 8.3]],
+  DE: [[47.2, 55.1, 5.8, 15.1]],
+  ES: [[36, 43.9, -9.4, 3.4]],
+  IT: [[36.6, 47.1, 6.6, 18.6]],
+  IQ: [[29, 37.4, 38.8, 48.6]],
+  IN: [[8, 35.5, 68, 97.4]],
+  PK: [[23.6, 37.1, 60.8, 77.8]],
+  AU: [[-44, -10, 112, 154]],
+  JP: [[30, 45.6, 129, 146]],
+  BR: [[-34, 5.3, -74, -34.7]],
+  MX: [[14.5, 32.7, -118.4, -86.7]],
+  EG: [[22, 31.7, 24.7, 36.9]],
+  TR: [[36, 42.1, 26, 44.8]],
+  IL: [[29.4, 33.4, 34.2, 35.9]],
+  UA: [[44.3, 52.4, 22.1, 40.2]],
+  PL: [[49, 54.9, 14.1, 24.2]],
+  NL: [[50.7, 53.6, 3.3, 7.3]],
+  BE: [[49.4, 51.6, 2.5, 6.4]],
+  SE: [[55.3, 69.1, 11, 24.2]],
+  NO: [[57.9, 71.2, 4.5, 31.1]],
+  ID: [[-11, 6.1, 95, 141]],
+  ZA: [[-35, -22, 16.4, 32.9]],
+};
+
+function countryFromCoord(lat: number, lng: number): CountryCode | null {
+  const hits: CountryCode[] = [];
+  for (const [code, boxes] of Object.entries(COUNTRY_BOXES) as [CountryCode, [number, number, number, number][]][]) {
+    if (boxes.some(([latMin, latMax, lngMin, lngMax]) => lat >= latMin && lat <= latMax && lng >= lngMin && lng <= lngMax)) {
+      hits.push(code);
+    }
+  }
+  return hits.length === 1 ? hits[0] : null;
+}
+
+/** Imported rows use 1900 when the source year is missing. Prefer a year written in the title. */
+export function resolveMonitorYear(name: string, yearStart: number): number {
+  if (yearStart !== 1900) return yearStart;
+  const match = /^(\d{3,4})\b/.exec(name.trim());
+  if (!match) return yearStart;
+  const year = Number(match[1]);
+  if (year >= 1000 && year <= 2026) return year;
+  return yearStart;
 }
 
 export type MonitorCasePin = {
@@ -265,7 +324,7 @@ export function toMonitorPin(
     status: c.status,
     crimeCategories: c.crimeCategories,
     primaryCategory,
-    yearStart: c.yearStart,
+    yearStart: resolveMonitorYear(c.name, c.yearStart),
     yearEnd: c.yearEnd,
     lat: resolved.point.lat,
     lng: resolved.point.lng,
