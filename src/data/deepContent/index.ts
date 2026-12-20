@@ -56,11 +56,14 @@ function defToWorldInput(d: (typeof ALL_WORLD_CASE_DEFS)[number]) {
   };
 }
 
-const worldDefBySlug = new Map(ALL_WORLD_CASE_DEFS.map((d) => [d.slug, d]));
+function worldDefBySlug() {
+  return new Map(ALL_WORLD_CASE_DEFS.map((d) => [d.slug, d]));
+}
+
 const multilingualDefBySlug = new Map(MULTILINGUAL_CASE_DEFS.map((d) => [d.slug, d]));
 
 export function getDeepCaseBundle(slug: string): DeepCaseBundle | undefined {
-  const world = worldDefBySlug.get(slug);
+  const world = worldDefBySlug().get(slug);
   if (world) return buildWorldDeep(defToWorldInput(world));
   const ml = multilingualDefBySlug.get(slug);
   if (ml) return buildMultilingualDeep(defToMultilingualInput(ml));
@@ -71,4 +74,9 @@ export function getDeepNarrative(slug: string): CaseNarrative | undefined {
   return getDeepCaseBundle(slug)?.narrative;
 }
 
-export const deepNarrativeCount = ALL_WORLD_CASE_DEFS.length + MULTILINGUAL_CASE_DEFS.length;
+export function getDeepNarrativeCount(): number {
+  return ALL_WORLD_CASE_DEFS.length + MULTILINGUAL_CASE_DEFS.length;
+}
+
+/** @deprecated Use getDeepNarrativeCount() after catalog hydration. */
+export const deepNarrativeCount = MULTILINGUAL_CASE_DEFS.length;

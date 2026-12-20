@@ -173,7 +173,9 @@ export async function generateCaseNarrative(
       };
     }
 
-    const data = await res.json();
+    const data = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
     const raw = JSON.parse(data.choices?.[0]?.message?.content ?? "{}");
     const checked = caseNarrativeSchema.safeParse(raw);
     if (!checked.success) {

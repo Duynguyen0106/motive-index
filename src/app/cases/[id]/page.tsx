@@ -46,7 +46,8 @@ import {
 
 function getCaseByIdOrSlug(idOrSlug: string): CrimeCase | undefined {
   const key = decodeURIComponent(idOrSlug);
-  return getAllCases().find((c) => c.id === key) ?? getCaseBySlug(key);
+  const found = getAllCases().find((c) => c.id === key) ?? getCaseBySlug(key);
+  return found ? getCaseBySlug(found.slug) ?? found : undefined;
 }
 export const dynamicParams = true;
 export const dynamic = "force-dynamic";

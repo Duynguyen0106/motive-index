@@ -34,6 +34,20 @@ npm run verify   # 75+ integration checks (resets local .data store)
 npm run build
 ```
 
+### Cloudflare Workers (vinext)
+
+`next dev` / `next build` still work. To run the Cloudflare Workers build:
+
+```bash
+npm run dev:vinext      # Vite + vinext on port 3001
+npm run build:vinext
+npm run start:vinext    # preview the built Worker locally
+npx cf auth login
+npm run deploy:vinext
+```
+
+Set Worker secrets (`AUTH_SECRET`, `ADMIN_*`, `CRON_SECRET`, optional Supabase/OpenAI) in Cloudflare. `NEXT_PUBLIC_*` values must exist at build time. Daily cron is `0 12 * * *` UTC via `worker/index.ts`. Durable admin writes still need Supabase; the Workers filesystem is ephemeral.
+
 ## Primary routes
 
 | Route | Purpose |
@@ -83,7 +97,7 @@ Press **`?`** anywhere (outside form fields) for the full list. Highlights:
 ## Live updates
 
 - Admin: `/admin/moderation` → **Run live update now**
-- Cron: `POST /api/cron/live-update` (see `vercel.json`)
+- Cron: `POST /api/cron/live-update` (Vercel `vercel.json`, or Cloudflare Cron Trigger in `cloudflare.config.ts`)
 - Flow: RSS → dedupe → draft case → analysis stub → moderation → publish
 
 ## Ethics

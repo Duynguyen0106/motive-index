@@ -4,11 +4,14 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { bootCatalogForNode } from "../src/data/ensureCatalog";
 import {
   isModerationDraftCase,
   shouldIndexCase,
 } from "../src/lib/casePublishState";
 import { validateProvenance } from "../src/lib/validation/caseProvenance";
+
+bootCatalogForNode();
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const storePath = path.join(root, ".data", "store.json");

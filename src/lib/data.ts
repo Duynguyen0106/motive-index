@@ -7,7 +7,9 @@ import {
   seedContributions,
   theories as seedTheories,
 } from "@/data/catalog";
-import { cases as seedCases, updates as seedUpdates } from "@/data/seed";
+import { getSeedCases, updates as seedUpdates } from "@/data/seed";
+import { bootCatalogForNode } from "@/data/ensureCatalog";
+import { getCaseNarrative } from "@/data/narratives";
 import type {
   CaseDocument,
   ContributionSubmission,
@@ -41,9 +43,11 @@ type Store = {
 const DATA_DIR = path.join(process.cwd(), ".data");
 const STORE_PATH = path.join(DATA_DIR, "store.json");
 
+bootCatalogForNode();
+
 function seedStore(): Store {
   return {
-    cases: seedCases.map((c) => applyEnrichment(c)),
+    cases: getSeedCases().map((c) => applyEnrichment(c)),
     updates: structuredClone(seedUpdates),
     documents: structuredClone(seedDocuments),
     contributions: structuredClone(seedContributions),
@@ -72,6 +76,11 @@ function writeStore(store: Store): void {
     if (process.env.NODE_ENV === "production") {
       console.error(`[data] persist failed: ${message}`);
     }
+    // Cloudflare Workers have an ephemeral filesystem. Keep the in-memory
+    // catalog usable for public reads; durable writes still need Supabase.
+    if (typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers") {
+      return;
+    }
     throw new Error(`Failed to persist store: ${message}`);
   }
 }
@@ -87,6 +96,7 @@ export function getStoreSnapshot(): Store {
 }
 
 function getStore(): Store {
+  bootCatalogForNode();
   const g = globalThis as unknown as { __motiveIndexStore?: Store };
   if (!g.__motiveIndexStore) {
     g.__motiveIndexStore = readStoreFromDisk() ?? seedStore();
@@ -124,8 +134,15 @@ export function getCaseOfWeek(): CrimeCase | undefined {
   return getAllCases().find((c) => c.caseOfWeek) ?? getFeaturedCases()[0];
 }
 
+function withNarrative(c: CrimeCase): CrimeCase {
+  if (c.narrative) return c;
+  const narrative = getCaseNarrative(c.slug);
+  return narrative ? { ...c, narrative } : c;
+}
+
 export function getCaseBySlug(slug: string): CrimeCase | undefined {
-  return getStore().cases.find((c) => c.slug === slug);
+  const found = getStore().cases.find((c) => c.slug === slug);
+  return found ? withNarrative(found) : undefined;
 }
 
 export function getUpdates(limit = 20): LiveUpdate[] {
@@ -348,7 +365,7 @@ export function upsertDocument(doc: CaseDocument, caseId?: string): CaseDocument
 }
 
 export function getModerationQueue(): CrimeCase[] {
-  return getAllCases().filter((c) => {
+  return getAllCases().map(withNarrative).filter((c) => {
     const awaiting =
       c.tags.includes("awaiting-moderation") ||
       c.tags.includes("live-ingest") ||

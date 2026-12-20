@@ -522,7 +522,9 @@ export function CaseWorldMap({
 
       if (!view.showRelatedArcs) return;
       for (const slug of origin.relatedCaseSlugs) {
-        const target = pinIndex[slug] ?? filteredPins.find((p) => p.slug === slug);
+        const target =
+          pinIndex[slug] ??
+          filteredPins.find((p) => p.slug === slug || p.id === slug);
         if (!target) continue;
         const arc = L.polyline(
           [

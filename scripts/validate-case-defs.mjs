@@ -14,6 +14,8 @@ async function useFreshSeed() {
 }
 
 async function main() {
+  const { bootCatalogForNode } = await import(join(root, "src/data/ensureCatalog.ts"));
+  bootCatalogForNode();
   await useFreshSeed();
   const { validateCaseDef } = await import(join(root, "src/lib/validation/caseProvenance.ts"));
   const { WORLD_CASE_DEFS, IMPORTED_WIKIDATA_DEFS } = await import(join(root, "src/data/worldCases.ts"));

@@ -280,15 +280,20 @@ export async function fetchLiveWorldNews(limit = 24): Promise<WorldNewsItem[]> {
   const collected: WorldNewsItem[] = [];
   const seen = new Set<string>();
 
-  for (const feed of WORLD_NEWS_FEEDS) {
+  const onWorkers =
+    typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers";
+  const feeds = onWorkers ? WORLD_NEWS_FEEDS.slice(0, 6) : WORLD_NEWS_FEEDS;
+  const timeoutMs = onWorkers ? 3500 : 8000;
+
+  for (const feed of feeds) {
     try {
       const res = await fetch(feed.url, {
         headers: { "user-agent": "MotiveIndexBot/1.0 (+educational archive)" },
         cache: "no-store",
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(timeoutMs),
       });
       if (!res.ok) continue;
-      const xml = await res.text();
+      const xml = (await res.text()).slice(0, onWorkers ? 80_000 : 180_000);
       const parsed = parseRssItems(xml).filter((item) =>
         looksLikeCrimeNews(`${item.title} ${item.summary}`),
       );
@@ -322,6 +327,7 @@ export async function fetchLiveWorldNews(limit = 24): Promise<WorldNewsItem[]> {
           originalHeadline: original,
         });
       }
+      if (collected.length >= Math.max(limit * 2, 24)) break;
     } catch {
       /* skip unavailable feed */
     }

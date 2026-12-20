@@ -27,7 +27,11 @@ export async function POST(req: Request) {
     }
   }
 
-  const body = await req.json().catch(() => ({}));
+  const body = (await req.json().catch(() => ({}))) as {
+    limit?: unknown;
+    analyze?: unknown;
+    generateNarrative?: unknown;
+  };
 
   try {
     const [result, worldNews] = await Promise.all([
