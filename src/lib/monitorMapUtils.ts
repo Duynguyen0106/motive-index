@@ -198,6 +198,7 @@ export function buildRichPopupHtml(pin: {
   subtitle: string;
   yearStart: number;
   yearEnd?: number;
+  yearUnknown?: boolean;
   country: CountryCode;
   crimeCategories: CrimeCategory[];
   status: string;
@@ -228,7 +229,7 @@ export function buildRichPopupHtml(pin: {
     ${img}
     <strong>${escapeHtml(pin.name)}</strong>
     <p class="monitor-popup-sub">${escapeHtml(pin.subtitle)}</p>
-    <p class="monitor-popup-meta">${pin.yearStart}${pin.yearEnd ? `–${pin.yearEnd}` : ""} · ${escapeHtml(cats)}</p>
+    <p class="monitor-popup-meta">${pin.yearUnknown ? "Year unknown" : `${pin.yearStart}${pin.yearEnd ? `–${pin.yearEnd}` : ""}`} · ${escapeHtml(cats)}</p>
     <p class="monitor-popup-badges">
       <span class="monitor-popup-badge">${escapeHtml(tierLabel)}</span>
       <span class="monitor-popup-badge">${escapeHtml(accLabel)}</span>

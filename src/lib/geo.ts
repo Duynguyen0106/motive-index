@@ -292,6 +292,7 @@ export type MonitorCasePin = {
   primaryCategory: CrimeCategory;
   yearStart: number;
   yearEnd?: number;
+  yearUnknown: boolean;
   lat: number;
   lng: number;
   provenanceTier: CaseProvenanceTier;
@@ -326,6 +327,7 @@ export function toMonitorPin(
     primaryCategory,
     yearStart: resolveMonitorYear(c.name, c.yearStart),
     yearEnd: c.yearEnd,
+    yearUnknown: resolveMonitorYear(c.name, c.yearStart) === 1900 && !c.name.trim().startsWith("1900"),
     lat: resolved.point.lat,
     lng: resolved.point.lng,
     provenanceTier: extras?.provenanceTier ?? "curated",

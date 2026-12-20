@@ -30,8 +30,8 @@ function CompareColumn({ pin, label }: { pin: MonitorCasePin; label: string }) {
         <div>
           <dt>Years</dt>
           <dd>
-            {pin.yearStart}
-            {pin.yearEnd ? `–${pin.yearEnd}` : ""}
+            {pin.yearUnknown ? "Unknown" : pin.yearStart}
+            {!pin.yearUnknown && pin.yearEnd ? `–${pin.yearEnd}` : ""}
           </dd>
         </div>
         <div>

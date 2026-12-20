@@ -281,6 +281,14 @@ export function WorldMonitor({ initial }: Props) {
     [selectedCaseId, cases, filters, mapView, sidebarTab, syncUrl],
   );
 
+  useEffect(() => {
+    if (!selectedCaseId) return;
+    const index = displayCases.findIndex((c) => c.id === selectedCaseId);
+    if (index < 0) return;
+    const page = Math.floor(index / MONITOR_CASES_PAGE_SIZE) + 1;
+    if (page !== casesPage) goToCasesPage(page);
+  }, [selectedCaseId, displayCases, casesPage, goToCasesPage]);
+
   const handleNewsFilterChange = useCallback(
     (next: NewsFeedFilter) => {
       setNewsFilter(next);
@@ -525,7 +533,8 @@ export function WorldMonitor({ initial }: Props) {
 
   useEffect(() => {
     if (!isPlayingTimeline) return;
-    const decades = [1970, 1980, 1990, 2000, 2010, 2020];
+    const decades: number[] = [];
+    for (let year = TIMELINE_YEAR_MIN; year <= TIMELINE_YEAR_MAX; year += 10) decades.push(year);
     let i = 0;
     const id = window.setInterval(() => {
       const start = decades[i % decades.length];
@@ -536,7 +545,7 @@ export function WorldMonitor({ initial }: Props) {
         updateMapView(patch, { syncUrl: false });
       }
       i += 1;
-      if (i >= decades.length * 2) {
+      if (i >= decades.length) {
         setIsPlayingTimeline(false);
       }
     }, 1200);
@@ -1372,7 +1381,9 @@ export function WorldMonitor({ initial }: Props) {
                         onMouseEnter={() => setHoveredCaseId(c.id)}
                         onMouseLeave={() => setHoveredCaseId("")}
                       >
-                        <span className="monitor-case-year">{c.yearStart}</span>
+                        <span className="monitor-case-year">
+                          {c.yearStart === 1900 && !c.name.trim().startsWith("1900") ? "—" : c.yearStart}
+                        </span>
                         <span className="monitor-case-body">
                           <span className="flex items-center gap-2 flex-wrap">
                             <span className="text-sm font-medium">{c.name}</span>

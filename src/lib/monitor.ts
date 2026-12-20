@@ -28,6 +28,7 @@ export type UnplottedCase = {
   subtitle: string;
   yearStart: number;
   yearEnd?: number;
+  yearUnknown: boolean;
   status: CrimeCase["status"];
   country: CountryCode;
   crimeCategories: CrimeCase["crimeCategories"];
@@ -118,6 +119,8 @@ export async function buildMonitorPayload(
         subtitle: c.subtitle,
         yearStart: resolveMonitorYear(c.name, c.yearStart),
         yearEnd: c.yearEnd,
+        yearUnknown:
+          resolveMonitorYear(c.name, c.yearStart) === 1900 && !c.name.trim().startsWith("1900"),
         status: c.status,
         country,
         crimeCategories: c.crimeCategories,
