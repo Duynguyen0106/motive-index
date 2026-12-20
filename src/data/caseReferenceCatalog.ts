@@ -3,7 +3,6 @@
  * Each entry includes relevance notes for forensic psychology study.
  */
 import type { CaseReference } from "@/lib/types";
-import importedWikidataRefs from "@/data/imported/wikidataReferences.generated.json";
 
 const HAND_CURATED_REFERENCE_OVERRIDES: Record<string, CaseReference[]> = {
   "ted-bundy": [
@@ -1184,7 +1183,13 @@ const HAND_CURATED_REFERENCE_OVERRIDES: Record<string, CaseReference[]> = {
 };
 
 /** Hand-curated + Wikidata/Wikipedia-sourced import references. */
-export const CASE_REFERENCE_OVERRIDES: Record<string, CaseReference[]> = {
+export let CASE_REFERENCE_OVERRIDES: Record<string, CaseReference[]> = {
   ...HAND_CURATED_REFERENCE_OVERRIDES,
-  ...(importedWikidataRefs as Record<string, CaseReference[]>),
 };
+
+export function hydrateReferenceOverrides(imported: Record<string, CaseReference[]>): void {
+  CASE_REFERENCE_OVERRIDES = {
+    ...HAND_CURATED_REFERENCE_OVERRIDES,
+    ...imported,
+  };
+}

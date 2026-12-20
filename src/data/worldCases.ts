@@ -4,8 +4,6 @@
  */
 import type { CaseEnrichment } from "@/data/catalog";
 import type { SeedCase } from "@/data/seed";
-import bulkCaseDefs from "@/data/bulkCaseDefs.generated.json";
-import importedWikidataCases from "@/data/imported/wikidataCases.generated.json";
 import { buildWorldDeep } from "@/lib/deepContentBuilder";
 import { buildDeepForensicAnalysis } from "@/lib/deepAnalysis";
 import type {
@@ -1645,24 +1643,34 @@ export const WORLD_CASE_DEFS: WorldCaseDef[] = [
 ];
 
 /** Wikidata/Wikipedia public-record imports (replaces synthetic bulk archive). */
-export const IMPORTED_WIKIDATA_DEFS = importedWikidataCases as WorldCaseDef[];
+export let IMPORTED_WIKIDATA_DEFS: WorldCaseDef[] = [];
 
 /** Legacy composite teaching dossiers — kept for reference, not loaded in catalog. */
-export const BULK_CASE_DEFS = bulkCaseDefs as WorldCaseDef[];
+export let BULK_CASE_DEFS: WorldCaseDef[] = [];
 
 /** Curated hand-authored + imported public-record catalog entries. */
-export const ALL_WORLD_CASE_DEFS: WorldCaseDef[] = [
-  ...WORLD_CASE_DEFS,
-  ...IMPORTED_WIKIDATA_DEFS,
-];
+export let ALL_WORLD_CASE_DEFS: WorldCaseDef[] = [...WORLD_CASE_DEFS];
 
-export const worldSeedCases: SeedCase[] = ALL_WORLD_CASE_DEFS.map(toSeed);
+export let worldSeedCases: SeedCase[] = ALL_WORLD_CASE_DEFS.map(toSeed);
 
-export const worldEnrichments: Record<string, CaseEnrichment> = Object.fromEntries(
+export let worldEnrichments: Record<string, CaseEnrichment> = Object.fromEntries(
   ALL_WORLD_CASE_DEFS.map((d) => [d.slug, toEnrichment(d)]),
 );
 
 /** Lat/lng lookup for map pins keyed by slug. */
-export const WORLD_CASE_COORDS: Record<string, { lat: number; lng: number }> = Object.fromEntries(
+export let WORLD_CASE_COORDS: Record<string, { lat: number; lng: number }> = Object.fromEntries(
   ALL_WORLD_CASE_DEFS.map((d) => [d.slug, { lat: d.lat, lng: d.lng }]),
 );
+
+export function hydrateWorldCatalog(imported: WorldCaseDef[], bulk: WorldCaseDef[] = []): void {
+  IMPORTED_WIKIDATA_DEFS = imported;
+  BULK_CASE_DEFS = bulk;
+  ALL_WORLD_CASE_DEFS = [...WORLD_CASE_DEFS, ...IMPORTED_WIKIDATA_DEFS];
+  worldSeedCases = ALL_WORLD_CASE_DEFS.map(toSeed);
+  worldEnrichments = Object.fromEntries(
+    ALL_WORLD_CASE_DEFS.map((d) => [d.slug, toEnrichment(d)]),
+  );
+  WORLD_CASE_COORDS = Object.fromEntries(
+    ALL_WORLD_CASE_DEFS.map((d) => [d.slug, { lat: d.lat, lng: d.lng }]),
+  );
+}

@@ -3,6 +3,8 @@
  * daily live-update cron that previously lived in vercel.json.
  */
 import handler from "vinext/server/fetch-handler";
+import { ensureCatalogReady } from "../src/data/ensureCatalog";
+import { invalidateStoreCache } from "../src/lib/data";
 
 type WorkerEnv = {
   CRON_SECRET?: string;
@@ -17,9 +19,19 @@ type FetchHandler = {
 };
 
 const app = handler as unknown as FetchHandler;
+const catalogState = globalThis as unknown as { __motiveStoreHydrated?: boolean };
+
+async function readyCatalog(): Promise<void> {
+  await ensureCatalogReady();
+  if (!catalogState.__motiveStoreHydrated) {
+    invalidateStoreCache();
+    catalogState.__motiveStoreHydrated = true;
+  }
+}
 
 export default {
-  fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext) {
+  async fetch(request: Request, env: WorkerEnv, ctx: ExecutionContext) {
+    await readyCatalog();
     return app.fetch(request, env, ctx);
   },
 
@@ -39,6 +51,7 @@ export default {
       body: JSON.stringify({ limit: 5 }),
     });
 
+    await readyCatalog();
     const response = await app.fetch(request, env, ctx);
     if (!response.ok) {
       const body = await response.text().catch(() => "");

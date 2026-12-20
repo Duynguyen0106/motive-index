@@ -914,8 +914,6 @@ export const cases: SeedCase[] = [
       updatedAt: "2026-08-01T12:00:00.000Z",
     },
   },
-  ...worldSeedCases,
-  ...multilingualSeedCases,
   {
     id: "case-ripley-draft",
     slug: "contemporary-draft-example",
@@ -958,6 +956,18 @@ export const cases: SeedCase[] = [
     },
   },
 ];
+
+/** Full seed catalog, including lazily hydrated Wikidata imports. */
+export function getSeedCases(): SeedCase[] {
+  const draftIdx = cases.findIndex((c) => c.slug === "contemporary-draft-example");
+  if (draftIdx < 0) return [...cases, ...worldSeedCases, ...multilingualSeedCases];
+  return [
+    ...cases.slice(0, draftIdx),
+    ...worldSeedCases,
+    ...multilingualSeedCases,
+    ...cases.slice(draftIdx),
+  ];
+}
 
 export const updates: LiveUpdate[] = [
   {

@@ -9,8 +9,6 @@ export type GeoPoint = { lat: number; lng: number };
 
 /** Approximate coordinates for catalog cases (city-level where known). */
 export const SLUG_COORDS: Record<string, GeoPoint> = {
-  ...WORLD_CASE_COORDS,
-  ...MULTILINGUAL_CASE_COORDS,
   "ted-bundy": { lat: 47.6062, lng: -122.3321 },
   "dennis-rader-btk": { lat: 37.6872, lng: -97.3301 },
   "ted-kaczynski": { lat: 46.8797, lng: -110.3626 },
@@ -145,7 +143,7 @@ function resolveCaseGeoInner(c: CaseGeoInput): ResolvedCaseGeo | null {
     return { point: { lat: c.lat, lng: c.lng }, accuracy: "city" };
   }
 
-  const slugPoint = SLUG_COORDS[c.slug];
+  const slugPoint = getCatalogCoords(c.slug);
   if (slugPoint && !isInvalidMapCoord(slugPoint.lat, slugPoint.lng)) {
     return { point: slugPoint, accuracy: "city" };
   }
@@ -176,7 +174,7 @@ function resolveCaseGeoInner(c: CaseGeoInput): ResolvedCaseGeo | null {
 
 /** Static catalog coordinates keyed by slug (world, multilingual, flagship). */
 export function getCatalogCoords(slug: string): GeoPoint | undefined {
-  return SLUG_COORDS[slug];
+  return SLUG_COORDS[slug] ?? WORLD_CASE_COORDS[slug] ?? MULTILINGUAL_CASE_COORDS[slug];
 }
 
 export function resolveCaseCoordinates(c: CaseGeoInput): GeoPoint | null {

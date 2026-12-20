@@ -516,9 +516,16 @@ export const enrichments: Record<string, CaseEnrichment> = {
     references: [],
     contentLevel: "standard",
   },
-  ...worldEnrichments,
-  ...multilingualEnrichments,
 };
+
+const BASE_ENRICHMENT_SLUGS = new Set(Object.keys(enrichments));
+
+export function rebuildCaseEnrichments(): void {
+  for (const key of Object.keys(enrichments)) {
+    if (!BASE_ENRICHMENT_SLUGS.has(key)) delete enrichments[key];
+  }
+  Object.assign(enrichments, worldEnrichments, multilingualEnrichments);
+}
 
 export const documents: CaseDocument[] = [
   {

@@ -48,3 +48,4 @@ scripts/audit-reference-links-report.tsv
 /dist/
 .vinext/
 .cloudflare/
+.wrangler/

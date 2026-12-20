@@ -7,7 +7,8 @@ import {
   seedContributions,
   theories as seedTheories,
 } from "@/data/catalog";
-import { cases as seedCases, updates as seedUpdates } from "@/data/seed";
+import { getSeedCases, updates as seedUpdates } from "@/data/seed";
+import { bootCatalogForNode } from "@/data/ensureCatalog";
 import type {
   CaseDocument,
   ContributionSubmission,
@@ -41,9 +42,11 @@ type Store = {
 const DATA_DIR = path.join(process.cwd(), ".data");
 const STORE_PATH = path.join(DATA_DIR, "store.json");
 
+bootCatalogForNode();
+
 function seedStore(): Store {
   return {
-    cases: seedCases.map((c) => applyEnrichment(c)),
+    cases: getSeedCases().map((c) => applyEnrichment(c)),
     updates: structuredClone(seedUpdates),
     documents: structuredClone(seedDocuments),
     contributions: structuredClone(seedContributions),
@@ -92,6 +95,7 @@ export function getStoreSnapshot(): Store {
 }
 
 function getStore(): Store {
+  bootCatalogForNode();
   const g = globalThis as unknown as { __motiveIndexStore?: Store };
   if (!g.__motiveIndexStore) {
     g.__motiveIndexStore = readStoreFromDisk() ?? seedStore();
