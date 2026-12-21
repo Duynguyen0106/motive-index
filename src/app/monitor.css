@@ -1966,7 +1966,7 @@ a.monitor-news-headline:hover {
   padding: 0;
   border: 1px solid var(--line-strong);
   background: color-mix(in srgb, var(--cs-void) 95%, transparent);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), 0 0 24px rgba(210, 91, 91, 0.08);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), 0 0 24px rgba(194, 48, 58, 0.08);
   animation: monitor-card-in 0.2s ease-out;
   overflow: hidden;
   backdrop-filter: blur(10px);
